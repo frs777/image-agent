@@ -5,7 +5,6 @@ from PIL import Image
 
 from image_agent.adapters.realesrgan_v3 import RealESRGANV3Upscaler
 
-
 MODEL_DIR = Path(__file__).parents[2] / "models" / "realesrgan"
 MODEL = MODEL_DIR / "realesr-general-x4v3.pth"
 WDN_MODEL = MODEL_DIR / "realesr-general-wdn-x4v3.pth"
@@ -58,3 +57,32 @@ def test_realesrgan_v3_never_overwrites_existing_output(tmp_path):
         RealESRGANV3Upscaler().upscale(source, output, outscale=2)
 
     assert output.read_bytes() == b"preserve-me"
+
+
+@pytest.mark.parametrize("outscale", [True, "2", None])
+def test_realesrgan_v3_rejects_non_numeric_outscale_with_type_error(outscale):
+    with pytest.raises(TypeError, match="outscale must be a number"):
+        RealESRGANV3Upscaler._validate_outscale(outscale)
+
+
+@pytest.mark.parametrize("outscale", [0, 5, float("nan")])
+def test_realesrgan_v3_rejects_out_of_range_outscale_with_value_error(outscale):
+    with pytest.raises(ValueError, match="outscale must be"):
+        RealESRGANV3Upscaler._validate_outscale(outscale)
+
+
+@pytest.mark.parametrize(
+    ("checkpoint", "exception"),
+    [([], TypeError), ({}, ValueError), ({"params": []}, TypeError)],
+)
+def test_realesrgan_v3_validates_checkpoint_structure(checkpoint, exception):
+    class FakeTorch:
+        @staticmethod
+        def load(path, *, map_location, weights_only):
+            assert path == Path("checkpoint.pth")
+            assert map_location == "cpu"
+            assert weights_only is True
+            return checkpoint
+
+    with pytest.raises(exception, match="checkpoint|params"):
+        RealESRGANV3Upscaler._load_weights(FakeTorch, Path("checkpoint.pth"))

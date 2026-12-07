@@ -99,9 +99,17 @@
       "evidence_class": "local",
       "target": "Linux repository",
       "status": "pending",
-      "evidence": [],
-      "next_action": "Implement and verify acceptance gate: Ruff findings are resolved or individually justified, tests cover path/output safety and prompt injection, and the full automated suite passes without disabling tests.",
-      "reason": ""
+      "evidence": [
+        {
+          "path": ".agents/evidence/2026-12-07-quality-security-audit.md",
+          "sha256": "sha256:137f61931377b54bcb892b4fe8712c1f67f7c2cd10824c338169114d36469171",
+          "checked_on": "2026-12-07",
+          "target": "Linux repository",
+          "revision": 1
+        }
+      ],
+      "next_action": "Await owner decision on the maximum image dimension/pixel budget (F-005); then enforce it across intent parsing, generation normalization, Pillow processing, inspection and local Real-ESRGAN, with boundary/decompression-bomb tests.",
+      "reason": "Ruff and production security rules pass; output collision/symlink, delegator shell boundary and prompt-injection tests pass. F-005 remains confirmed: there is no consistent application-level pixel budget and ImageInspector fully decodes images for metadata. No arbitrary limit was selected without owner direction."
     },
     {
       "id": "plugin-package-parity",

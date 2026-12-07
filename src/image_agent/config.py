@@ -2,11 +2,10 @@ from __future__ import annotations
 
 import os
 import tomllib
-from math import isfinite
 from dataclasses import dataclass
+from math import isfinite
 from pathlib import Path
 from urllib.parse import urlsplit
-
 
 _DEFAULT_LEMONADE_URL = "http://127.0.0.1:13305"
 _DEFAULT_INTERPRETER_MODEL = "Qwen2.5-1.5B-Instruct-GGUF-Q6_K"
@@ -61,7 +60,7 @@ def _read_interpreter_model(path: Path) -> str:
         raise ValueError(f"Cannot read image-agent config {path}: {exc}") from exc
     interpreter = data.get("interpreter", {})
     if not isinstance(interpreter, dict):
-        raise ValueError("Configuration section [interpreter] must be a table")
+        raise TypeError("Configuration section [interpreter] must be a table")
     model = interpreter.get("model", _DEFAULT_INTERPRETER_MODEL)
     if not isinstance(model, str) or not model.strip():
         raise ValueError("Configuration key interpreter.model must be a non-empty string")

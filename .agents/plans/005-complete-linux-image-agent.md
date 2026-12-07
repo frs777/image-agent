@@ -74,6 +74,8 @@
 
 ### Task 6 — Code quality and security
 
+**Status:** Ruff and production security rules clean; focused path/output/prompt-injection tests pass. F-005 remains open: there is no shared maximum image pixel/dimension policy. Evidence: `.agents/evidence/2026-12-07-quality-security-audit.md`. Await owner decision before imposing a limit.
+
 **Files:** only files implicated by Ruff findings or concrete security/test gaps; corresponding tests.
 
 - Review all existing Ruff findings individually. Fix genuine issues; do not make blanket edits or suppress rules without evidence and rationale.

@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from image_agent.cli import main
 from image_agent.application import ImageTaskResult
+from image_agent.cli import main
 
 
 class FakeApplication:
@@ -131,7 +131,6 @@ def test_cli_reads_natural_language_from_stdin_when_no_argument_is_given(
 
     code = main([])
 
-    captured = capsys.readouterr()
     assert code == 0
     assert app.calls == [("Sprawdź obraz /tmp/a.png", False)]
 
@@ -307,7 +306,6 @@ def test_cli_starts_generation_wizard_when_run_without_arguments(monkeypatch, ca
 def test_interactive_wizard_uses_model_and_parameter_defaults_then_prompt_last(
     monkeypatch, capsys
 ):
-    import sys
     from image_agent.models import ModelInfo
 
     result = ImageTaskResult(

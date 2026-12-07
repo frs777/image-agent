@@ -111,8 +111,29 @@
       "required_check": "Define and document an interpreter qualification policy. Keep the distinction between API-capable and semantically qualified models explicit; test any additional model against operation, path, numeric and image-scene semantics before describing it as equivalent to the configured default.",
       "status": "confirmed",
       "title": "Chat-capable Lemonade models are not all semantically qualified as Image Agent interpreters"
+    },
+    {
+      "cause": "No shared maximum-dimension/pixel-count policy exists across the CLI intent contract, Pillow processing and Real-ESRGAN adapter.",
+      "evidence": [
+        ".agents/evidence/2026-12-07-quality-security-audit.md"
+      ],
+      "id": "F-005",
+      "impact": "Very large requested output dimensions or input images can allocate excessive memory during generation normalization, inspection, conversion/compression or local Real-ESRGAN inference, potentially causing high swap use or process termination.",
+      "observation": "ImageIntent and image_ops._validate_dimensions validate positive integers but do not cap width, height or total pixels. GenerationAdapter resizes to any explicit dimensions. ImageInspector.inspect calls image.load() even for metadata-only inspection, and local processing/upscale paths decode full images. The application does not define a consistent pixel budget or convert Pillow's decompression-bomb warning into an application-level hard failure.",
+      "priority": "medium",
+      "project_os_finding_proof": {
+        "capture_input_sha256": "sha256:67e15cea2909481b4c236816b036bd840ac19c76359b2bc93977681ff3b2a717",
+        "evidence_sha256": {
+          ".agents/evidence/2026-12-07-quality-security-audit.md": "sha256:137f61931377b54bcb892b4fe8712c1f67f7c2cd10824c338169114d36469171"
+        },
+        "owner": "engineering-project-os",
+        "schema_version": 1
+      },
+      "required_check": "Owner must choose the supported maximum width, height and total pixel count (or an explicit configurable policy). Enforce it consistently before decoding/resizing/upscaling; make metadata-only inspect avoid unnecessary full decode where safe; add boundary and decompression-bomb regression tests.",
+      "status": "confirmed",
+      "title": "Image dimensions and decoded pixel counts have no application-level upper bound"
     }
   ],
-  "next_id": 5,
+  "next_id": 6,
   "schema_version": 1
 }

@@ -5,16 +5,15 @@ import json
 import os
 import subprocess
 import sys
+from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Callable, Sequence
 
 from .delegation import (
-    DelegationProtocolError,
     PROTOCOL_VERSION,
+    DelegationProtocolError,
     parse_cli_response,
     validate_request_id,
 )
-
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 

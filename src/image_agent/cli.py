@@ -3,13 +3,14 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from typing import Any, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 from .application import ImageApplication
 from .config import AppConfig
 from .delegation import build_error_payload, build_success_payload, validate_request_id
-from .locales import DEFAULT_LANG, t
 from .image_ops import available_output_formats, upscale_preset_plan
+from .locales import DEFAULT_LANG, t
 
 
 def _positive_int(value: str) -> int:
@@ -37,7 +38,8 @@ def _request_id(value: str) -> str:
         validated = validate_request_id(value)
     except ValueError as exc:
         raise argparse.ArgumentTypeError(str(exc)) from exc
-    assert validated is not None
+    if validated is None:
+        raise argparse.ArgumentTypeError("request ID is required")
     return validated
 
 
@@ -256,7 +258,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             parser.error("--list-llm cannot be combined with an image request")
         try:
             models = ImageApplication().interpreter_models()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - CLI boundary formats all runtime failures.
             print(f"{t('error.prefix', lang)}{exc}", file=sys.stderr)
             return 2
         if not models:
@@ -286,7 +288,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         except (EOFError, KeyboardInterrupt):
             print(f"\n{t('wizard.cancelled', lang)}")
             return 1
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - wizard boundary returns concise user-facing errors.
             print(f"{t('error.prefix', lang)}{exc}", file=sys.stderr)
             return 2
         if result is None:
@@ -374,7 +376,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 output_format=output_format,
                 denoise_strength=denoise_strength,
             )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - top-level task boundary serializes every failure.
             if args.json_output:
                 print(json.dumps(build_error_payload(exc, args.request_id), ensure_ascii=False), file=sys.stderr)
             else:
@@ -392,7 +394,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 if selected is not None:
                     overrides["model_id"] = selected
                     result = _run_application(app, request, args.dry_run, overrides)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - top-level task boundary serializes every failure.
             if args.json_output:
                 print(
                     json.dumps(build_error_payload(exc, args.request_id), ensure_ascii=False),
@@ -435,9 +437,7 @@ def _interactive_generation_wizard(
             print(t("wizard.model_auto", lang, id=model.id))
         else:
             answer = input(t("wizard.model_prompt", lang, n=auto_index)).strip()
-            if not answer:
-                selected_model = models[0].id
-            elif answer.casefold() == "auto" or answer == str(auto_index):
+            if not answer or answer.casefold() == "auto" or answer == str(auto_index):
                 selected_model = models[0].id
             else:
                 try:

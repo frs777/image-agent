@@ -140,7 +140,7 @@ class RealESRGANV3Upscaler:
     @staticmethod
     def _validate_outscale(outscale: float) -> None:
         if isinstance(outscale, bool) or not isinstance(outscale, (int, float)):
-            raise ValueError("outscale must be a number between 1 and 4")
+            raise TypeError("outscale must be a number between 1 and 4")
         if not isfinite(outscale) or not 1 <= outscale <= 4:
             raise ValueError("outscale must be a finite number between 1 and 4")
 
@@ -169,9 +169,14 @@ class RealESRGANV3Upscaler:
     @staticmethod
     def _load_weights(torch, path: Path):
         checkpoint = torch.load(path, map_location="cpu", weights_only=True)
-        if not isinstance(checkpoint, dict) or not isinstance(checkpoint.get("params"), dict):
-            raise ValueError(f"Unsupported Real-ESRGAN checkpoint structure: {path}")
-        return checkpoint["params"]
+        if not isinstance(checkpoint, dict):
+            raise TypeError(f"Unsupported Real-ESRGAN checkpoint type: {path}")
+        if "params" not in checkpoint:
+            raise ValueError(f"Real-ESRGAN checkpoint is missing params: {path}")
+        params = checkpoint["params"]
+        if not isinstance(params, dict):
+            raise TypeError(f"Real-ESRGAN checkpoint params must be an object: {path}")
+        return params
 
     def _infer_tiled(self, torch, model, tensor):
         height, width = tensor.shape[-2:]

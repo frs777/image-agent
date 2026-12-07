@@ -2,14 +2,16 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 from .catalog import ModelCatalog
 from .config import AppConfig
 from .intent import ImageIntent, ImageOperation
 from .lemonade import LemonadeClient
 from .normalization import normalize_intent
+
 
 class IntentInterpretationError(ValueError):
     """The local model did not return a valid, safe image intent."""

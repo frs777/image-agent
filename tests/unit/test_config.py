@@ -99,3 +99,13 @@ def test_reads_output_directory_environment_override(monkeypatch, tmp_path):
     config = AppConfig.from_env()
 
     assert config.output_dir == str(tmp_path / "custom-output")
+
+
+def test_config_rejects_non_table_interpreter_section_with_type_error(tmp_path):
+    from image_agent.config import _read_interpreter_model
+
+    config_path = tmp_path / "configure"
+    config_path.write_text('interpreter = []\n', encoding="utf-8")
+
+    with pytest.raises(TypeError, match="interpreter.*table"):
+        _read_interpreter_model(config_path)

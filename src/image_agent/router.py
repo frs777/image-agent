@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import ClassVar
 
 from .catalog import ModelCatalog
 from .intent import ImageOperation
@@ -24,11 +25,11 @@ class Route:
 
 
 class CapabilityRouter:
-    _MODEL_ROUTES = {
+    _MODEL_ROUTES: ClassVar[dict[ImageOperation, tuple[str, str]]] = {
         ImageOperation.GENERATE: ("image", "lemonade.generate"),
         ImageOperation.UPSCALE: ("upscaling", "lemonade.upscale"),
     }
-    _LOCAL_ROUTES = {
+    _LOCAL_ROUTES: ClassVar[dict[ImageOperation, str]] = {
         ImageOperation.RESIZE: "local.resize",
         ImageOperation.CONVERT: "local.convert",
         ImageOperation.PALETTE: "local.palette",
@@ -90,8 +91,6 @@ class CapabilityRouter:
 def _supports_operation(
     model: ModelInfo, operation: ImageOperation, capability: str
 ) -> bool:
-    if capability not in model.labels:
-        return False
-    if operation is ImageOperation.GENERATE and "upscaling" in model.labels:
-        return False
-    return True
+    return capability in model.labels and (
+        operation is not ImageOperation.GENERATE or "upscaling" not in model.labels
+    )

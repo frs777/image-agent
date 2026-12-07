@@ -187,3 +187,17 @@ def test_generation_dimension_normalization_preserves_transparency(tmp_path):
         assert saved.size == (300, 480)
         assert "A" in saved.getbands()
         assert saved.getchannel("A").getextrema()[1] > 0
+
+
+def test_decode_png_response_requires_mapping_payload():
+    from image_agent.adapters.common import decode_png_response
+
+    with pytest.raises(TypeError, match="response must be an object"):
+        decode_png_response(None)
+
+
+def test_decode_png_response_requires_string_base64_field():
+    from image_agent.adapters.common import decode_png_response
+
+    with pytest.raises(TypeError, match="b64_json must be a string"):
+        decode_png_response({"data": [{"b64_json": 123}]})

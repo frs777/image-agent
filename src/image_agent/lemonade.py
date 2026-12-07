@@ -5,9 +5,10 @@ import json
 import os
 import re
 import ssl
-from http.client import HTTPConnection, HTTPSConnection, HTTPException
+from collections.abc import Mapping
+from http.client import HTTPConnection, HTTPException, HTTPSConnection
 from math import isfinite
-from typing import Any, Mapping, Protocol
+from typing import Any, Protocol
 from urllib.parse import urlsplit
 
 from .config import AppConfig

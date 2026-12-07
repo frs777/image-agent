@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import base64
 import binascii
+from collections.abc import Mapping
 from io import BytesIO
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 from PIL import Image, UnidentifiedImageError
 
@@ -27,15 +28,20 @@ def require_output_path(value: str | None) -> Path:
 
 def decode_png_response(response: Mapping[str, Any]) -> bytes:
     if not isinstance(response, Mapping):
-        raise ValueError("Lemonade image response must be an object")
+        raise TypeError("Lemonade image response must be an object")
     data = response.get("data")
     if not isinstance(data, list) or len(data) != 1:
         raise ValueError("Lemonade image response must contain exactly one result")
     item = data[0]
-    if not isinstance(item, Mapping) or not isinstance(item.get("b64_json"), str):
+    if not isinstance(item, Mapping):
+        raise TypeError("Lemonade image response data[0] must be an object")
+    if "b64_json" not in item:
         raise ValueError("Lemonade image response is missing data[0].b64_json")
+    encoded = item["b64_json"]
+    if not isinstance(encoded, str):
+        raise TypeError("Lemonade image response b64_json must be a string")
     try:
-        image_bytes = base64.b64decode(item["b64_json"], validate=True)
+        image_bytes = base64.b64decode(encoded, validate=True)
     except (binascii.Error, ValueError) as exc:
         raise ValueError("Lemonade returned invalid base64 image data") from exc
     if not image_bytes.startswith(PNG_SIGNATURE):

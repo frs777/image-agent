@@ -10,8 +10,6 @@ import os
 import subprocess
 import sys
 
-import pytest
-
 PROJECT_ROOT = os.path.dirname(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 )
@@ -30,6 +28,7 @@ def _run_cli(
         env=env,
         capture_output=True,
         text=True,
+        check=False,
     )
 
 
