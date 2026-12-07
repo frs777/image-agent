@@ -1,0 +1,53 @@
+{
+  "findings": [
+    {
+      "evidence": [
+        ".agents/evidence/2026-12-06-output-path-instruction-discrepancy.md",
+        ".agents/evidence/2026-12-06-output-copy-behavior.md",
+        "src/image_agent/application.py",
+        "src/image_agent/storage.py",
+        "tests/unit/test_application.py",
+        "tests/unit/test_storage.py",
+        "README.md",
+        "docs/specs/2026-11-22-image-agent-design.md",
+        "image-agent-delegator/README.md",
+        "image-agent-delegator/skills/image-agent-delegation/SKILL.md",
+        ".opencode/agents/image-agent.md"
+      ],
+      "id": "F-001",
+      "impact": "An explicit output path outside the configured output directory now consistently produces the requested primary file and a non-overwriting secondary copy in the configured output directory; the behavior is implemented in the CLI and documented consistently.",
+      "project_os_finding_proof": {
+        "capture_input_sha256": "sha256:af109ea85fb4259876389c28bc85aa2659ecc3a08dc74277752d47208d3fa71d",
+        "evidence_sha256": {
+          ".agents/evidence/2026-12-06-output-copy-behavior.md": "sha256:b1de7f7003dda84fa1ebdf969bcae5418eda626d0beb888e6a50b15d64568963",
+          ".agents/evidence/2026-12-06-output-path-instruction-discrepancy.md": "sha256:51dc0f3465558fa40b9c49f2ce4376eb9d1ac627a2696d79530628ff8b29b1a5",
+          ".opencode/agents/image-agent.md": "sha256:00af8135d68b61e6e77bb101a3065077f2252e166c486385d52dc96f3d4aff28",
+          "README.md": "sha256:5e43235480c80fa1c8e88600f16b8d90589d4a6f8da9e49232ec2470652e1f54",
+          "docs/specs/2026-11-22-image-agent-design.md": "sha256:015d30bcc4d59c932f33fd7060641213d219d24a772154723242c41a081b3f02",
+          "image-agent-delegator/README.md": "sha256:aa6435f0deeaef0b1117637dd427f78126a062fc14c67682e7c36323c9c2ac5b",
+          "image-agent-delegator/skills/image-agent-delegation/SKILL.md": "sha256:612666a06ce344e1e511acfbcc881626599617ca10f8ffa56443a5823a5cbf5b",
+          "src/image_agent/application.py": "sha256:dec0fb4e98dad040a905a8b1ab40a8693410d3aaf6ae157e3254e392f228b69a",
+          "src/image_agent/storage.py": "sha256:f5e86e194e6dd5b7df72125600f5c2447e8d27e4314c592af16e32ccfbc5e3ad",
+          "tests/unit/test_application.py": "sha256:8ff74300c54a9a3c7a69c9f8194408eacb65fdba296e19d5c807876eb9a56264",
+          "tests/unit/test_storage.py": "sha256:d4b5cb84202197aa6ff5aa96c428cd90195051a5a0d431b86ed072716357c844"
+        },
+        "evidence_snapshots": {
+          "README.md": {
+            "path": ".agents/evidence/finding-proof-snapshots/5e43235480c80fa1c8e88600f16b8d90589d4a6f8da9e49232ec2470652e1f54.bin",
+            "registry_sha256": "sha256:ac9ad4fa460bb9725cc8a816a73593c0e0280b678b1284b887732bef116e37c9",
+            "review_sha256": "sha256:6632d102accf8460e790a19eabb61e944eb31e9b94b6415d45eb0a24b30e0493",
+            "source_release": "2.3.0"
+          }
+        },
+        "owner": "engineering-project-os",
+        "schema_version": 1
+      },
+      "required_check": "Owner decision recorded; verify CLI creates a byte-identical secondary copy for explicit external output paths, avoids overwrite and duplicate copies, keeps dry-run side-effect free, and align all relevant documentation.",
+      "resolution": "The owner confirmed the additional-copy behavior. Implemented centrally in the Python CLI using non-overwriting copy creation and returned details.additional_output_path. Verified by 31 focused tests and the full suite (294 passed, 12 opt-in live tests skipped). Updated README, design spec, delegator README/skill and OpenCode agent instructions so the CLI owns copying and agents do not duplicate it.",
+      "status": "verified",
+      "title": "Output-path behavior differs between OpenCode agent instructions and user-facing documentation"
+    }
+  ],
+  "next_id": 2,
+  "schema_version": 1
+}

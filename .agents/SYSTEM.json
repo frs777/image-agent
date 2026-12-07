@@ -1,0 +1,36 @@
+{
+  "schema_version": 5,
+  "project_os_version": "2.3.0",
+  "mode": "standard",
+  "active_program": null,
+  "installation": "initialized",
+  "generated_on": "2026-12-06",
+  "packs": [],
+  "pack_paths": [],
+  "overlays": [],
+  "overlay_paths": [],
+  "managed_guidance": {
+    ".agents/WORKFLOW.md": "sha256:eb6b9ff8063c201059edb2d305d01028d75f7ae503ca0993bc2bd935b4db6d30",
+    ".agents/packs/README.md": "sha256:256c78e384ac70756c8192a7d1dae5449de59b86306c83bed2441a55a766cc2f"
+  },
+  "toolchain_signals": [
+    "python"
+  ],
+  "paths": {
+    "context": ".agents/CONTEXT.md",
+    "state": ".agents/STATE.md",
+    "plans": ".agents/plans/index.json",
+    "requests": ".agents/requests.json",
+    "findings": ".agents/findings/findings.json",
+    "evidence": ".agents/evidence",
+    "program": null,
+    "history": null,
+    "history_index": null,
+    "reusable_knowledge": ".agents/knowledge/reusable/failures.json",
+    "project_knowledge": [
+      ".agents/knowledge/project/failures.json"
+    ],
+    "legacy_knowledge": [],
+    "knowledge_coverage": null
+  }
+}

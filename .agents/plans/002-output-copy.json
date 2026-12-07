@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "plan_id": "002",
+  "revision": 1,
+  "gates": [
+    {
+      "id": "copy-behavior",
+      "condition": "Completed CLI write operations with an explicit output path outside the configured output directory create a byte-identical secondary copy without overwriting existing files; the primary path is preserved, collisions get numeric suffixes, in-directory outputs are not duplicated, and dry-run creates no files.",
+      "evidence_class": "local",
+      "target": "repository",
+      "status": "verified",
+      "evidence": [
+        {
+          "path": ".agents/evidence/2026-12-06-output-copy-behavior.md",
+          "sha256": "sha256:b1de7f7003dda84fa1ebdf969bcae5418eda626d0beb888e6a50b15d64568963",
+          "checked_on": "2026-12-06",
+          "target": "repository",
+          "revision": 1
+        }
+      ],
+      "next_action": "",
+      "reason": ""
+    },
+    {
+      "id": "documentation-alignment",
+      "condition": "README, design specification, delegator documentation/skill and OpenCode agent instructions describe the CLI-owned secondary copy consistently and do not instruct agents to copy again.",
+      "evidence_class": "local",
+      "target": "repository",
+      "status": "verified",
+      "evidence": [
+        {
+          "path": ".agents/evidence/2026-12-06-output-copy-behavior.md",
+          "sha256": "sha256:b1de7f7003dda84fa1ebdf969bcae5418eda626d0beb888e6a50b15d64568963",
+          "checked_on": "2026-12-06",
+          "target": "repository",
+          "revision": 1
+        }
+      ],
+      "next_action": "",
+      "reason": ""
+    },
+    {
+      "id": "regression-suite",
+      "condition": "The complete project test suite and CLI help pass, and Project OS structural validation passes.",
+      "evidence_class": "local",
+      "target": "repository",
+      "status": "verified",
+      "evidence": [
+        {
+          "path": ".agents/evidence/2026-12-06-output-copy-behavior.md",
+          "sha256": "sha256:b1de7f7003dda84fa1ebdf969bcae5418eda626d0beb888e6a50b15d64568963",
+          "checked_on": "2026-12-06",
+          "target": "repository",
+          "revision": 1
+        }
+      ],
+      "next_action": "",
+      "reason": ""
+    }
+  ]
+}

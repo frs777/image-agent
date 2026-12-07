@@ -1,0 +1,204 @@
+import pytest
+
+from image_agent.cli import build_parser, main, upscale_preset_plan
+from image_agent.image_ops import available_output_formats
+
+
+@pytest.mark.parametrize(
+    "preset,inference_scales",
+    [
+        ("2x", [2]),
+        ("3x", [3]),
+        ("4x", [4]),
+        ("8x", [4, 2]),
+        ("16x", [4, 4]),
+    ],
+)
+def test_upscale_preset_plan_uses_supported_realesrgan_v3_scales(preset, inference_scales):
+    assert upscale_preset_plan(preset) == {
+        "preset": preset,
+        "inference_scales": inference_scales,
+    }
+
+
+def test_cli_accepts_combined_generation_processing_flags():
+    args = build_parser().parse_args([
+        "Różowy pies", "-m", "MODEL", "-n", "30", "-s", "123",
+        "-W", "1024", "-H", "1024", "-c", "7.5", "-f", "webp", "-r", "4x",
+    ])
+
+    assert args.text == "Różowy pies"
+    assert args.width == 1024
+    assert args.height == 1024
+    assert args.output_format == "webp"
+    assert args.resize_preset == "4x"
+    assert args.denoise_strength is None
+
+
+def test_cli_accepts_realesrgan_denoise_strength():
+    args = build_parser().parse_args(["Różowy pies", "-r", "3x", "-dn", "0.8"])
+
+    assert args.resize_preset == "3x"
+    assert args.denoise_strength == 0.8
+
+
+def test_cli_rejects_denoise_strength_without_resize(monkeypatch):
+    with pytest.raises(SystemExit):
+        main(["Różowy pies", "-dn", "0.8"])
+
+
+def test_cli_bare_resize_and_format_flags_are_interactive_modes():
+    args = build_parser().parse_args(["-r", "-f"])
+
+    assert args.resize_preset == "__interactive__"
+    assert args.output_format == "__interactive__"
+
+
+def test_available_output_formats_are_actual_pillow_encoders():
+    formats = available_output_formats()
+
+    assert "PNG" in formats
+    assert "JPEG" in formats
+    assert "WEBP" in formats
+    assert formats == tuple(sorted(set(formats)))
+
+
+def test_cli_generation_flags_preview_confirm_then_postprocess(monkeypatch, capsys, tmp_path):
+    from image_agent.application import ImageTaskResult
+
+    class ProcessingApplication:
+        def __init__(self):
+            self.run_calls = []
+            self.processing_calls = []
+            self.validation_calls = []
+
+        def validate_processing(self, **kwargs):
+            self.validation_calls.append(kwargs)
+            return {"upscale_model_id": "realesr-general-x4v3", "upscale_plan": None}
+
+        def run(self, request, dry_run=False, *, overrides=None):
+            self.run_calls.append((request, dry_run, overrides))
+            return ImageTaskResult(
+                operation="generate", status="dry_run" if dry_run else "completed",
+                adapter_id="lemonade.generate", model_id="SDXL-Turbo",
+                output_path=str(tmp_path / "generated.png"),
+            )
+
+        def process_file(self, input_path, **kwargs):
+            self.processing_calls.append((input_path, kwargs))
+            return ImageTaskResult(
+                operation="postprocess", status="completed",
+                adapter_id="local.postprocess", model_id="RealESRGAN-x4plus",
+                output_path=str(tmp_path / "final.webp"),
+            )
+
+    app = ProcessingApplication()
+    monkeypatch.setattr("image_agent.cli.ImageApplication", lambda: app)
+    monkeypatch.setattr("sys.stdin", type("TTY", (), {"isatty": lambda self: True})())
+    monkeypatch.setattr("builtins.input", lambda _prompt: "t")
+
+    code = main(["Różowy pies", "-m", "SDXL-Turbo", "-n", "30", "-s", "123",
+                 "-W", "1024", "-H", "1024", "-c", "7.5", "-f", "webp", "-r", "4x",
+                 "-dn", "0.7", "--lang", "PL"])
+
+    assert code == 0
+    assert app.run_calls == [
+        ("Różowy pies", True, {
+            "model_id": "SDXL-Turbo", "width": 1024, "height": 1024,
+            "steps": 30, "cfg_scale": 7.5, "seed": 123,
+        }),
+        ("Różowy pies", False, {
+            "model_id": "SDXL-Turbo", "width": 1024, "height": 1024,
+            "steps": 30, "cfg_scale": 7.5, "seed": 123,
+        }),
+    ]
+    assert app.validation_calls == [{
+        "resize_preset": "4x", "output_format": "WEBP", "denoise_strength": 0.7,
+    }]
+    assert app.processing_calls == [(
+        str(tmp_path / "generated.png"),
+        {
+            "resize_preset": "4x", "resize_dimensions": None, "output_format": "WEBP",
+            "denoise_strength": 0.7,
+        },
+    )]
+    assert "Podgląd generowania i przetwarzania" in capsys.readouterr().out
+
+
+def test_cli_generation_processing_dry_run_does_not_execute_generation_or_processing(
+    monkeypatch, capsys, tmp_path
+):
+    from image_agent.application import ImageTaskResult
+
+    class DryRunApplication:
+        def __init__(self):
+            self.calls = []
+
+        def validate_processing(self, **kwargs):
+            return {"upscale_model_id": "realesr-general-x4v3", "upscale_plan": None}
+
+        def run(self, request, dry_run=False, *, overrides=None):
+            self.calls.append((request, dry_run, overrides))
+            return ImageTaskResult(
+                operation="generate", status="dry_run", adapter_id="lemonade.generate",
+                model_id="SDXL-Turbo", output_path=str(tmp_path / "generated.png"),
+            )
+
+        def process_file(self, *args, **kwargs):
+            pytest.fail("dry-run must not execute post-processing")
+
+    app = DryRunApplication()
+    monkeypatch.setattr("image_agent.cli.ImageApplication", lambda: app)
+
+    code = main(["Różowy pies", "-r", "8x", "-f", "png", "--dry-run"])
+
+    assert code == 0
+    assert app.calls == [("Różowy pies", True, None)]
+    assert "inference_scales" in capsys.readouterr().out
+
+
+
+def test_standalone_resize_and_format_wizard_asks_source_only_once(monkeypatch, capsys):
+    from image_agent.application import ImageTaskResult
+
+    class FileApplication:
+        def __init__(self):
+            self.calls = []
+
+        def process_file(self, input_path, **kwargs):
+            self.calls.append((input_path, kwargs))
+            return ImageTaskResult(
+                operation="postprocess",
+                status="dry_run" if kwargs.get("dry_run") else "completed",
+                adapter_id="local.postprocess", model_id="RealESRGAN-x4plus",
+                output_path="/tmp/source-2x.webp",
+            )
+
+    app = FileApplication()
+    monkeypatch.setattr("image_agent.cli.ImageApplication", lambda: app)
+    monkeypatch.setattr("image_agent.cli.available_output_formats", lambda: ("PNG", "JPEG", "WEBP"))
+    monkeypatch.setattr("sys.stdin", type("TTY", (), {"isatty": lambda self: True})())
+    answers = iter(["/tmp/source.png", "2", "3", "t"])
+    prompts = []
+
+    def fake_input(prompt):
+        prompts.append(prompt)
+        return next(answers)
+
+    monkeypatch.setattr("builtins.input", fake_input)
+
+    code = main(["-r", "-f", "--lang", "PL"])
+
+    assert code == 0
+    assert sum("Plik źródłowy" in prompt for prompt in prompts) == 1
+    assert app.calls == [
+        ("/tmp/source.png", {
+            "resize_preset": "2x", "resize_dimensions": None,
+            "output_format": "WEBP", "denoise_strength": 0.5, "dry_run": True,
+        }),
+        ("/tmp/source.png", {
+            "resize_preset": "2x", "resize_dimensions": None,
+            "output_format": "WEBP", "denoise_strength": 0.5,
+        }),
+    ]
+    assert "Podgląd operacji" in capsys.readouterr().out

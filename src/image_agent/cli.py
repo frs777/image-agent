@@ -1,0 +1,585 @@
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from typing import Any, Sequence
+
+from .application import ImageApplication
+from .config import AppConfig
+from .delegation import build_error_payload, build_success_payload, validate_request_id
+from .locales import DEFAULT_LANG, t
+from .image_ops import available_output_formats, upscale_preset_plan
+
+
+def _positive_int(value: str) -> int:
+    try:
+        parsed = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("must be an integer") from exc
+    if parsed <= 0:
+        raise argparse.ArgumentTypeError("must be greater than zero")
+    return parsed
+
+
+def _non_negative_int(value: str) -> int:
+    try:
+        parsed = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("must be an integer") from exc
+    if parsed < 0:
+        raise argparse.ArgumentTypeError("must be zero or greater")
+    return parsed
+
+
+def _request_id(value: str) -> str:
+    try:
+        validated = validate_request_id(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc
+    assert validated is not None
+    return validated
+
+
+def build_parser(lang: str = DEFAULT_LANG) -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="image-agent",
+        description=t("cli.description", lang),
+        epilog=t("cli.epilog", lang),
+    )
+    parser.add_argument("text", nargs="?", help=t("cli.help.text", lang))
+    parser.add_argument("--request", dest="request_option", help=argparse.SUPPRESS)
+    parser.add_argument("-m", "--model", help=t("cli.help.model", lang))
+    parser.add_argument("--llm", help=t("cli.help.llm", lang))
+    parser.add_argument(
+        "--list-llm", action="store_true", help=t("cli.help.list_llm", lang)
+    )
+    parser.add_argument(
+        "-w", "-W", "--width", type=_positive_int, help=t("cli.help.width", lang)
+    )
+    parser.add_argument(
+        "-H", "--height", type=_positive_int, help=t("cli.help.height", lang)
+    )
+    parser.add_argument(
+        "-n", "--steps", type=_positive_int, help=t("cli.help.steps", lang)
+    )
+    parser.add_argument(
+        "-f", "--format", dest="output_format", nargs="?", const="__interactive__",
+        help=t("cli.help.format", lang),
+    )
+    parser.add_argument(
+        "-r", "--resize", dest="resize_preset", nargs="?", const="__interactive__",
+        help=t("cli.help.resize", lang),
+    )
+    parser.add_argument(
+        "-dn", "--denoise-strength", type=float, dest="denoise_strength",
+        help=t("cli.help.denoise_strength", lang),
+    )
+    parser.add_argument(
+        "-c", "--cfg-scale", type=float, help=t("cli.help.cfg_scale", lang)
+    )
+    parser.add_argument(
+        "-s", "--seed", type=_non_negative_int, help=t("cli.help.seed", lang)
+    )
+    parser.add_argument("-o", "--output", help=t("cli.help.output", lang))
+    parser.add_argument(
+        "-j",
+        "--json",
+        action="store_true",
+        dest="json_output",
+        help=t("cli.help.json", lang),
+    )
+    parser.add_argument(
+        "--request-id",
+        type=_request_id,
+        help="Correlation ID echoed in JSON responses (requires --json)",
+    )
+    parser.add_argument(
+        "-d", "--dry-run", action="store_true", help=t("cli.help.dry_run", lang)
+    )
+    parser.add_argument(
+        "-l",
+        "--lang",
+        choices=["PL", "EN"],
+        default=DEFAULT_LANG,
+        help=t("cli.help.lang", lang),
+    )
+    return parser
+
+
+def _choose_output_format(value: str | None, lang: str) -> str | None:
+    if value is None:
+        return None
+    if value == "__interactive__":
+        formats = available_output_formats()
+        print("Dostępne formaty wyjściowe:" if lang == "PL" else "Available output formats:")
+        for index, name in enumerate(formats, start=1):
+            print(f"  {index}. {name}")
+        answer = input("Format [numer]: ").strip()
+        try:
+            value = formats[int(answer) - 1]
+        except (ValueError, IndexError) as exc:
+            raise ValueError("Nieprawidłowy wybór formatu" if lang == "PL" else "Invalid format choice") from exc
+    normalized = value.strip().upper()
+    if normalized in {"JPG", "JPE"}:
+        normalized = "JPEG"
+    if normalized not in available_output_formats():
+        raise ValueError(f"Unsupported output format: {value!r}")
+    return normalized
+
+
+def _choose_resize_preset(value: str | None, lang: str) -> tuple[str | None, tuple[int, int] | None]:
+    if value is None:
+        return None, None
+    if value != "__interactive__":
+        upscale_preset_plan(value)
+        return value.casefold(), None
+    print("Skalowanie:")
+    print("  1. Dokładne wymiary (domyślnie 512x512)")
+    print("  2. AI upscale 2x")
+    print("  3. AI upscale 3x")
+    print("  4. AI upscale 4x")
+    print("  5. AI upscale 8x")
+    print("  6. AI upscale 16x")
+    answer = input("Wybór [1]: ").strip() or "1"
+    if answer == "1":
+        width = _positive_int(input("Szerokość [512]: ").strip() or "512")
+        height = _positive_int(input("Wysokość [512]: ").strip() or "512")
+        return None, (width, height)
+    choices = {"2": "2x", "3": "3x", "4": "4x", "5": "8x", "6": "16x"}
+    if answer not in choices:
+        raise ValueError("Nieprawidłowy wybór skalowania")
+    return choices[answer], None
+
+
+def _interactive_file_wizard(
+    app, resize_value, format_value, dry_run, lang, denoise_strength=0.5
+):
+    source = input("Plik źródłowy: ").strip()
+    if not source:
+        raise ValueError("Nie podano pliku źródłowego")
+    preset, dimensions = _choose_resize_preset(resize_value, lang)
+    output_format = _choose_output_format(format_value, lang)
+    preview = app.process_file(
+        source, resize_preset=preset, resize_dimensions=dimensions,
+        output_format=output_format, denoise_strength=denoise_strength, dry_run=True,
+    )
+    print("Podgląd operacji:")
+    print(f"  Źródło: {source}")
+    print(f"  Skalowanie: {preset or (f'{dimensions[0]}x{dimensions[1]}' if dimensions else 'bez zmian')}")
+    if preset:
+        print(f"  Siła odszumiania: {denoise_strength}")
+    print(f"  Format: {output_format or 'bez zmian'}")
+    print(f"  Wyjście: {preview.output_path}")
+    if dry_run:
+        return preview
+    answer = input("Czy potwierdzasz wykonanie z powyższymi parametrami? [t/N]: ").strip().casefold()
+    if answer not in {"t", "tak", "y", "yes"}:
+        print("Anulowano.")
+        return None
+    return app.process_file(
+        source, resize_preset=preset, resize_dimensions=dimensions,
+        output_format=output_format, denoise_strength=denoise_strength,
+    )
+
+
+def _prompt_language() -> str:
+    """Pyta użytkownika o język interfejsu w trybie interaktywnym.
+
+    Zwraca "PL" lub "EN". Pusta odpowiedź oznacza Polski (domyślny).
+    Pytanie jest dwujęzyczne, aby było zrozumiałe przed wyborem języka.
+    """
+    print("Wybierz język / Choose language:")
+    print("  1. Polski")
+    print("  2. English")
+    try:
+        answer = input("Język / Language [1]: ").strip()
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return DEFAULT_LANG
+    if not answer or answer == "1":
+        return "PL"
+    if answer == "2":
+        return "EN"
+    return DEFAULT_LANG
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    if argv is None:
+        argv = list(sys.argv[1:])
+    lang = DEFAULT_LANG
+    for index, arg in enumerate(argv):
+        if arg in ("-l", "--lang") and index + 1 < len(argv):
+            lang = argv[index + 1]
+        elif arg.startswith("--lang="):
+            lang = arg.split("=", 1)[1]
+
+    explicit_lang = any(a in ("-l", "--lang") for a in argv) or any(
+        a.startswith("--lang=") for a in argv
+    )
+
+    parser = build_parser(lang)
+    args = parser.parse_args(argv)
+
+    if args.text is not None and args.request_option is not None:
+        parser.error(t("error.both_request_and_text", lang))
+    if args.request_id is not None and not args.json_output:
+        parser.error("--request-id requires --json")
+    if args.list_llm and args.request_id is not None:
+        parser.error("--request-id cannot be used with --list-llm")
+    if (args.width is None) != (args.height is None):
+        parser.error(t("error.width_height_together", lang))
+    if args.cfg_scale is not None and args.cfg_scale < 0:
+        parser.error(t("error.cfg_scale_negative", lang))
+    if args.denoise_strength is not None and not 0 <= args.denoise_strength <= 1:
+        parser.error("Denoise strength must be between 0 and 1")
+    if args.denoise_strength is not None and args.resize_preset is None:
+        parser.error("--denoise-strength requires -r/--resize")
+
+    request = args.request_option if args.request_option is not None else args.text
+    overrides = {
+        key: value
+        for key, value in {
+            "model_id": args.model,
+            "width": args.width,
+            "height": args.height,
+            "steps": args.steps,
+            "cfg_scale": args.cfg_scale,
+            "seed": args.seed,
+            "output_path": args.output,
+        }.items()
+        if value is not None
+    }
+
+    if args.list_llm:
+        if request is not None or args.request_option is not None:
+            parser.error("--list-llm cannot be combined with an image request")
+        try:
+            models = ImageApplication().interpreter_models()
+        except Exception as exc:
+            print(f"{t('error.prefix', lang)}{exc}", file=sys.stderr)
+            return 2
+        if not models:
+            print("Brak pobranych modeli oznaczonych jako chat." if lang == "PL" else "No downloaded chat-capable models found.")
+        else:
+            for model in models:
+                print(model.id)
+        return 0
+
+    app = (
+        ImageApplication(config=AppConfig.from_env(interpreter_model=args.llm))
+        if args.llm is not None
+        else ImageApplication()
+    )
+    if request is None and sys.stdin.isatty() and not args.json_output:
+        if not explicit_lang:
+            chosen = _prompt_language()
+            lang = chosen or lang
+        try:
+            if args.resize_preset is not None or args.output_format is not None:
+                result = _interactive_file_wizard(
+                    app, args.resize_preset, args.output_format, args.dry_run, lang,
+                    args.denoise_strength if args.denoise_strength is not None else 0.5,
+                )
+            else:
+                result = _interactive_generation_wizard(app, args.dry_run, overrides, lang)
+        except (EOFError, KeyboardInterrupt):
+            print(f"\n{t('wizard.cancelled', lang)}")
+            return 1
+        except Exception as exc:
+            print(f"{t('error.prefix', lang)}{exc}", file=sys.stderr)
+            return 2
+        if result is None:
+            return 1
+        _print_human_result(result, lang)
+        return 3 if result.status == "needs_selection" else 0
+
+    if request is None and (args.resize_preset is not None or args.output_format is not None) and not sys.stdin.isatty():
+        parser.error("Source-file processing without a prompt requires an interactive terminal")
+    if request is None and args.json_output and sys.stdin.isatty():
+        parser.error(t("error.json_requires_request", lang))
+    if request is None:
+        try:
+            request = sys.stdin.read().strip()
+        except OSError:
+            request = ""
+    if not request or not request.strip():
+        parser.error(t("error.empty_request", lang))
+
+    processing_requested = args.resize_preset is not None or args.output_format is not None
+    if processing_requested:
+        try:
+            resize_preset, resize_dimensions = _choose_resize_preset(args.resize_preset, lang)
+            output_format = _choose_output_format(args.output_format, lang)
+            denoise_strength = (
+                args.denoise_strength if args.denoise_strength is not None else 0.5
+            )
+            processing_plan = app.validate_processing(
+                resize_preset=resize_preset,
+                output_format=output_format,
+                denoise_strength=denoise_strength,
+            )
+            if args.json_output and not args.dry_run:
+                raise ValueError("--json with -r/-f is supported only together with --dry-run")
+            if not args.dry_run and not sys.stdin.isatty():
+                raise ValueError("Processing flags require an interactive confirmation; rerun with a terminal or use --dry-run")
+            preview = _run_application(app, request, True, overrides)
+            if preview.status == "needs_selection":
+                if not sys.stdin.isatty():
+                    result = preview
+                    if args.json_output:
+                        print(json.dumps(build_success_payload(result, args.request_id), ensure_ascii=False))
+                    else:
+                        _print_human_result(result, lang)
+                    return 3
+                selected = _prompt_model_selection(preview.available_models, lang)
+                if selected is None:
+                    return 1
+                overrides["model_id"] = selected
+                preview = _run_application(app, request, True, overrides)
+            if args.json_output:
+                payload = preview.to_dict()
+                payload["postprocess"] = {
+                    "resize_preset": resize_preset,
+                    "resize_dimensions": resize_dimensions,
+                    "output_format": output_format,
+                    "upscale_plan": processing_plan["upscale_plan"],
+                    "upscale_model_id": processing_plan["upscale_model_id"],
+                    "denoise_strength": denoise_strength if resize_preset else None,
+                }
+                print(json.dumps(build_success_payload(payload, args.request_id), ensure_ascii=False))
+            else:
+                print("Podgląd generowania i przetwarzania:")
+                _print_human_result(preview, lang)
+                print(f"  AI upscale: {resize_preset or 'nie'}")
+                if resize_preset:
+                    print(f"  Plan AI: {upscale_preset_plan(resize_preset)}")
+                    print(f"  Model AI: {processing_plan['upscale_model_id']}")
+                    print(f"  Siła odszumiania: {denoise_strength}")
+                elif resize_dimensions:
+                    print(f"  Resize: {resize_dimensions[0]}x{resize_dimensions[1]}")
+                print(f"  Format wyjściowy: {output_format or 'format modelu'}")
+            if args.dry_run:
+                return 3 if preview.status == "needs_selection" else 0
+            answer = input("Czy potwierdzasz wykonanie z powyższymi parametrami? [t/N]: ").strip().casefold()
+            if answer not in {"t", "tak", "y", "yes"}:
+                print("Anulowano.")
+                return 1
+            result = _run_application(app, request, False, overrides)
+            if result.status != "completed" or not result.output_path:
+                raise RuntimeError("Generation did not produce an output image; post-processing was not started")
+            result = app.process_file(
+                result.output_path, resize_preset=resize_preset,
+                resize_dimensions=resize_dimensions,
+                output_format=output_format,
+                denoise_strength=denoise_strength,
+            )
+        except Exception as exc:
+            if args.json_output:
+                print(json.dumps(build_error_payload(exc, args.request_id), ensure_ascii=False), file=sys.stderr)
+            else:
+                print(f"{t('error.prefix', lang)}{exc}", file=sys.stderr)
+            return 2
+    else:
+        try:
+            result = _run_application(app, request, args.dry_run, overrides)
+            if (
+                result.status == "needs_selection"
+                and not args.json_output
+                and sys.stdin.isatty()
+            ):
+                selected = _prompt_model_selection(result.available_models, lang)
+                if selected is not None:
+                    overrides["model_id"] = selected
+                    result = _run_application(app, request, args.dry_run, overrides)
+        except Exception as exc:
+            if args.json_output:
+                print(
+                    json.dumps(build_error_payload(exc, args.request_id), ensure_ascii=False),
+                    file=sys.stderr,
+                )
+            else:
+                print(f"{t('error.prefix', lang)}{exc}", file=sys.stderr)
+            return 2
+
+    if args.json_output:
+        print(json.dumps(build_success_payload(result, args.request_id), ensure_ascii=False))
+    else:
+        _print_human_result(result, lang)
+    return 3 if result.status == "needs_selection" else 0
+
+
+def _run_application(app, request: str, dry_run: bool, overrides: dict):
+    if overrides:
+        return app.run(request, dry_run=dry_run, overrides=overrides)
+    return app.run(request, dry_run=dry_run)
+
+
+def _interactive_generation_wizard(
+    app, dry_run: bool, initial_overrides: dict, lang: str = DEFAULT_LANG
+):
+    models = list(app.generation_models())
+    if not models:
+        raise RuntimeError(t("wizard.no_models", lang))
+
+    print(t("wizard.choose_model", lang))
+    for index, model in enumerate(models, start=1):
+        print(f"  {index}. {model.id}")
+    auto_index = len(models) + 1
+    print(f"  {auto_index}. {t('wizard.auto', lang)}")
+
+    selected_model = initial_overrides.get("model_id")
+    if selected_model is None:
+        if len(models) == 1:
+            model = models[0]
+            print(t("wizard.model_auto", lang, id=model.id))
+        else:
+            answer = input(t("wizard.model_prompt", lang, n=auto_index)).strip()
+            if not answer:
+                selected_model = models[0].id
+            elif answer.casefold() == "auto" or answer == str(auto_index):
+                selected_model = models[0].id
+            else:
+                try:
+                    selected_index = int(answer) - 1
+                except ValueError as exc:
+                    raise ValueError(t("error.invalid_model_choice", lang)) from exc
+                if not 0 <= selected_index < len(models):
+                    raise ValueError(t("error.invalid_model_choice", lang))
+                selected_model = models[selected_index].id
+    model = (
+        next((item for item in models if item.id == selected_model), None)
+        if selected_model
+        else models[0]
+    )
+    if model is None:
+        raise ValueError(t("error.model_not_available", lang, id=selected_model))
+
+    overrides = dict(initial_overrides)
+    overrides["model_id"] = model.id
+    declared = model.recipe_options
+    parameter_specs = (
+        ("width", "wizard.param.width", int),
+        ("height", "wizard.param.height", int),
+        ("steps", "wizard.param.steps", int),
+        ("cfg_scale", "wizard.param.cfg_scale", float),
+        ("seed", "wizard.param.seed", int),
+    )
+    for name, label_path, value_type in parameter_specs:
+        if name not in declared:
+            continue
+        default = overrides.get(name, declared[name])
+        if default is None:
+            continue
+        label = t(label_path, lang)
+        value = _prompt_parameter(label, default, value_type, lang)
+        overrides[name] = value
+
+    prompt = input(t("wizard.prompt", lang)).strip()
+    if not prompt:
+        raise ValueError(t("error.empty_prompt", lang))
+
+    print(f"\n{t('wizard.summary', lang)}")
+    print(f"  {t('wizard.summary_model', lang)}: {model.id}")
+    if "width" in overrides and "height" in overrides:
+        print(
+            f"  {t('wizard.summary_size', lang)}: {overrides['width']}x{overrides['height']}"
+        )
+    for name, label_path, _ in parameter_specs[2:]:
+        if name in overrides:
+            print(f"  {t(label_path, lang)}: {overrides[name]}")
+    print(f"  {t('wizard.summary_prompt', lang)}: {prompt}")
+    answer = input(t("wizard.confirm", lang)).strip().casefold()
+    if answer not in {"t", "tak", "y", "yes"}:
+        print(t("wizard.cancelled", lang))
+        return None
+
+    return _run_application(app, prompt, dry_run, overrides)
+
+
+def _prompt_parameter(
+    label: str, default: Any, value_type: type, lang: str = DEFAULT_LANG
+):
+    answer = input(f"{label} [{default}]: ").strip()
+    if not answer:
+        return default
+    try:
+        value = value_type(answer)
+    except ValueError as exc:
+        raise ValueError(
+            t("error.invalid_param_value", lang, label=label, answer=answer)
+        ) from exc
+    if value_type is int and value <= 0 and label != t("wizard.param.seed", lang):
+        raise ValueError(t("error.param_must_be_positive", lang, label=label))
+    if label == t("wizard.param.seed", lang) and value < 0:
+        raise ValueError(t("error.seed_not_negative", lang))
+    if label == t("wizard.param.cfg_scale", lang) and value < 0:
+        raise ValueError(t("error.cfg_not_negative", lang))
+    return value
+
+
+def _prompt_model_selection(
+    model_ids: list[str], lang: str = DEFAULT_LANG
+) -> str | None:
+    print(t("model_selection.available", lang))
+    for index, model_id in enumerate(model_ids, start=1):
+        print(f"  {index}. {model_id}")
+    try:
+        answer = input(t("model_selection.prompt", lang)).strip()
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return None
+    if answer in model_ids:
+        return answer
+    try:
+        index = int(answer) - 1
+    except ValueError:
+        return None
+    return model_ids[index] if 0 <= index < len(model_ids) else None
+
+
+def _print_human_result(result, lang: str = DEFAULT_LANG) -> None:
+    if result.status == "needs_selection":
+        print(t("result.needs_selection", lang))
+        for index, model_id in enumerate(result.available_models, start=1):
+            print(f"  {index}. {model_id}")
+        print(t("result.run_with_model", lang))
+        return
+
+    if result.status == "dry_run":
+        print(f"{t('result.dry_run', lang)}: {result.operation}")
+        print(f"{t('result.adapter', lang)}: {result.adapter_id}")
+        if result.model_id:
+            print(f"{t('result.model', lang)}: {result.model_id}")
+        if result.output_path:
+            print(f"{t('result.output', lang)}: {result.output_path}")
+        intent = result.details.get("intent", {})
+        requested = {
+            name: intent[name]
+            for name in ("width", "height", "steps", "cfg_scale", "seed")
+            if intent.get(name) is not None
+        }
+        if requested:
+            print(
+                t("result.requested_params", lang)
+                + ", ".join(f"{key}={value}" for key, value in requested.items())
+            )
+        if result.missing_fields:
+            print(t("result.missing", lang) + ", ".join(result.missing_fields))
+        else:
+            print(t("result.required_complete", lang))
+        return
+
+    print(f"{t('result.completed', lang)}: {result.operation}")
+    if result.output_path:
+        print(f"{t('result.output', lang)}: {result.output_path}")
+    if result.model_id:
+        print(f"{t('result.model', lang)}: {result.model_id}")
+    if result.details.get("generation_parameters"):
+        params = result.details["generation_parameters"]
+        print(
+            t("result.generation_params", lang)
+            + ", ".join(f"{key}={value}" for key, value in params.items())
+        )
+    for key, value in result.details.items():
+        print(f"{key}: {value}")

@@ -1,0 +1,19 @@
+{
+  "name": "image-agent-delegator",
+  "version": "1.0.1",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Image Agent Delegator",
+    "shortDescription": "Generate and process images locally",
+    "longDescription": "Routes image generation and supported image operations to the user's local image-agent CLI through a validated, versioned JSON request/response wrapper with correlation IDs. Supports the documented combined Real-ESRGAN upscale plus format-conversion flow through the interactive CLI wizard. Previews operations, requires explicit approval before execution, validates results, and reports errors without automatic retries. It does not install software, change runtime settings, download models, or upload images.",
+    "developerName": "Private plugin",
+    "category": "Creativity",
+    "capabilities": [],
+    "defaultPrompt": [
+      "Generate or process an image using my existing local image-agent CLI. Preserve source files and show me the operation plan before execution."
+    ],
+    "brandColor": "#111827",
+    "composerIcon": "./assets/image4.png",
+    "logo": "./assets/image4.png"
+  }
+}

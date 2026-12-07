@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "registry_sha256": "sha256:ac9ad4fa460bb9725cc8a816a73593c0e0280b678b1284b887732bef116e37c9",
+  "finding_id": "F-001",
+  "evidence_path": "README.md",
+  "source_path": "project-os/original-README.md",
+  "source_sha256": "sha256:5e43235480c80fa1c8e88600f16b8d90589d4a6f8da9e49232ec2470652e1f54",
+  "snapshot_evidence": {
+    "README.md": "sha256:5e43235480c80fa1c8e88600f16b8d90589d4a6f8da9e49232ec2470652e1f54"
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "next_id": 7,
+  "requests": [
+    {
+      "id": "R-001",
+      "recorded_on": "2026-12-06",
+      "source_text": "dobrze zacznij od punktu 1",
+      "interpretation": "The user authorized starting point 1 of the previously proposed pre-commit sequence: finish the current project-configuration baseline.",
+      "origin_plan": null,
+      "target_plan": "001",
+      "relation": "independent",
+      "status": "implemented",
+      "gate_ids": [
+        "context-baseline",
+        "verification-baseline"
+      ],
+      "decision": "Implemented in plan 001. Evidence: .agents/evidence/2026-12-06-project-os-baseline.md. Local suite 288 passed/12 skipped, CLI help exited 0, and Project OS check passed. No commit or runtime/configuration change was performed."
+    },
+    {
+      "id": "R-002",
+      "recorded_on": "2026-12-06",
+      "source_text": "dodatkową kopię pliku do katalogu wynikowego",
+      "interpretation": "The user confirmed that an explicit output path outside the configured output directory must retain the primary file and create an additional copy in the configured output directory.",
+      "origin_plan": null,
+      "target_plan": "002",
+      "relation": "independent",
+      "status": "implemented",
+      "gate_ids": [
+        "copy-behavior",
+        "documentation-alignment",
+        "regression-suite"
+      ],
+      "decision": "Implemented and verified. Evidence: .agents/evidence/2026-12-06-output-copy-behavior.md. Focused tests 31 passed; full suite 294 passed/12 opt-in live tests skipped; CLI help exit 0; Project OS check PASS. No commit or deployment was performed."
+    },
+    {
+      "id": "R-003",
+      "recorded_on": "2026-12-06",
+      "source_text": "przyhgotuj projekt do commitu",
+      "interpretation": "Prepare the repository for its first commit by inspecting the complete untracked file set, project hygiene and verification, then present an exact staging proposal. This does not authorize committing or publishing.",
+      "origin_plan": null,
+      "target_plan": "003",
+      "relation": "independent",
+      "status": "implemented",
+      "gate_ids": [
+        "repository-inventory",
+        "owner-scope-decision",
+        "repository-hygiene",
+        "exact-staging-approval"
+      ],
+      "decision": "Implemented as staging-only preparation. 98 approved files staged and verified; no commit, push or publication. Evidence: .agents/evidence/2026-12-06-initial-staging-verification.md."
+    },
+    {
+      "id": "R-004",
+      "recorded_on": "2026-12-06",
+      "source_text": "do prywatnego repozytorium",
+      "interpretation": "The first commit is intended for a private repository; the scope decision is not authorization for public distribution.",
+      "origin_plan": "003",
+      "target_plan": "003",
+      "relation": "same_outcome",
+      "status": "implemented",
+      "gate_ids": [
+        "owner-scope-decision"
+      ],
+      "decision": "Private-repository scope recorded and applied. Both required local Real-ESRGAN model weights included; stale image-agent-delegator.zip excluded. Public redistribution terms remain outside this private commit scope."
+    },
+    {
+      "id": "R-005",
+      "recorded_on": "2026-12-06",
+      "source_text": "tak",
+      "interpretation": "The user explicitly approved the presented exact staging path set and the correction of .agents/CONTEXT.md. The approval does not authorize a commit or push.",
+      "origin_plan": "003",
+      "target_plan": "003",
+      "relation": "same_outcome",
+      "status": "implemented",
+      "gate_ids": [
+        "repository-hygiene",
+        "exact-staging-approval"
+      ],
+      "decision": "Implemented: the approved 14 path arguments were staged, resulting in 98 files. Verification confirmed only approved paths staged; image-agent-delegator.zip remains untracked. No commit or push."
+    },
+    {
+      "id": "R-006",
+      "recorded_on": "2026-12-06",
+      "source_text": "a obsluguja te modele svg? popraw puste znaki",
+      "interpretation": "Verify whether the currently bundled Real-ESRGAN models and the image-agent input pipeline accept SVG, then correct only the whitespace defects previously reported by git diff --cached --check. Do not add SVG support or alter image-processing behavior.",
+      "origin_plan": null,
+      "target_plan": "004",
+      "relation": "independent",
+      "status": "integrated",
+      "gate_ids": [
+        "svg-capability-assessment",
+        "whitespace-cleanup"
+      ],
+      "decision": "SVG input is not supported by the current Pillow-based pipeline or Real-ESRGAN adapter; the source probe confirmed UnidentifiedImageError and no registered .svg extension. Whitespace-only cleanup was applied to the four flagged files. Re-staging is pending because README.md is evidence for F-001 and Project OS requires preserving its original bytes in a content-addressed snapshot; awaiting owner approval for original path/hash README.md / sha256:5e43235480c80fa1c8e88600f16b8d90589d4a6f8da9e49232ec2470652e1f54."
+    }
+  ]
+}

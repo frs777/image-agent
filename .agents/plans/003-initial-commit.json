@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "plan_id": "003",
+  "revision": 1,
+  "gates": [
+    {
+      "id": "repository-inventory",
+      "condition": "The complete local Git baseline, file inventory, ignored caches, archive freshness, model artifacts and current test status have been inspected and recorded.",
+      "evidence_class": "local",
+      "target": "repository",
+      "status": "verified",
+      "evidence": [
+        {
+          "path": ".agents/evidence/2026-12-06-initial-commit-readiness.md",
+          "sha256": "sha256:096e275f21bab6e4cb4bdbe342f1a018221a6458e86a73a11e79dc3ce62e91f8",
+          "checked_on": "2026-12-06",
+          "target": "repository",
+          "revision": 1
+        }
+      ],
+      "next_action": "",
+      "reason": ""
+    },
+    {
+      "id": "owner-scope-decision",
+      "condition": "The owner confirms private-repository scope, inclusion of required Real-ESRGAN weights and exclusion of the stale generated ZIP.",
+      "evidence_class": "local",
+      "target": "repository",
+      "status": "verified",
+      "evidence": [
+        {
+          "path": ".agents/evidence/2026-12-06-private-staging-approval.md",
+          "sha256": "sha256:fbe4edd2c8d52cfbc4d9b5c5bd4fe8cbcbe7c4c45622b15e23835d01fd921f5b",
+          "checked_on": "2026-12-06",
+          "target": "repository",
+          "revision": 1
+        }
+      ],
+      "next_action": "",
+      "reason": ""
+    },
+    {
+      "id": "repository-hygiene",
+      "condition": "Stale Project OS context is reconciled, and licensing/attribution requirements are explicitly scoped to a private initial commit.",
+      "evidence_class": "local",
+      "target": "repository",
+      "status": "verified",
+      "evidence": [
+        {
+          "path": ".agents/evidence/2026-12-06-private-staging-approval.md",
+          "sha256": "sha256:fbe4edd2c8d52cfbc4d9b5c5bd4fe8cbcbe7c4c45622b15e23835d01fd921f5b",
+          "checked_on": "2026-12-06",
+          "target": "repository",
+          "revision": 1
+        }
+      ],
+      "next_action": "",
+      "reason": ""
+    },
+    {
+      "id": "exact-staging-approval",
+      "condition": "Only the exact paths explicitly approved by the owner are staged; no commit is created.",
+      "evidence_class": "local",
+      "target": "repository",
+      "status": "verified",
+      "evidence": [
+        {
+          "path": ".agents/evidence/2026-12-06-initial-staging-verification.md",
+          "sha256": "sha256:fdb65de7b394d68c460c6377e11e9c9efcd117abded89672ef2f69ba944e60a0",
+          "checked_on": "2026-12-06",
+          "target": "repository",
+          "revision": 1
+        }
+      ],
+      "next_action": "",
+      "reason": ""
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+from pathlib import Path
+
+import pytest
+from PIL import Image
+
+from image_agent.adapters.realesrgan_v3 import RealESRGANV3Upscaler
+
+
+MODEL_DIR = Path(__file__).parents[2] / "models" / "realesrgan"
+MODEL = MODEL_DIR / "realesr-general-x4v3.pth"
+WDN_MODEL = MODEL_DIR / "realesr-general-wdn-x4v3.pth"
+
+
+@pytest.mark.parametrize("scale", [2, 3, 4])
+def test_realesrgan_v3_runs_local_checkpoint_at_requested_scale(tmp_path, scale):
+    if not MODEL.is_file() or not WDN_MODEL.is_file():
+        pytest.skip("Real-ESRGAN v3 checkpoints are not present")
+
+    source = tmp_path / "source.png"
+    output = tmp_path / f"upscaled-{scale}x.png"
+    Image.new("RGB", (8, 6), (80, 120, 160)).save(source)
+
+    result = RealESRGANV3Upscaler().upscale(
+        source, output, outscale=scale, denoise_strength=0.5
+    )
+
+    with Image.open(output) as image:
+        assert image.size == (8 * scale, 6 * scale)
+        assert image.format == "PNG"
+    assert result == output
+    assert source.is_file()
+
+
+@pytest.mark.parametrize("strength", [-0.01, 1.01, float("nan")])
+def test_realesrgan_v3_rejects_invalid_denoise_strength(tmp_path, strength):
+    if not MODEL.is_file() or not WDN_MODEL.is_file():
+        pytest.skip("Real-ESRGAN v3 checkpoints are not present")
+
+    source = tmp_path / "source.png"
+    Image.new("RGB", (4, 3), "red").save(source)
+
+    with pytest.raises(ValueError, match="denoise_strength"):
+        RealESRGANV3Upscaler().upscale(
+            source, tmp_path / "out.png", outscale=2, denoise_strength=strength
+        )
+
+
+def test_realesrgan_v3_never_overwrites_existing_output(tmp_path):
+    if not MODEL.is_file() or not WDN_MODEL.is_file():
+        pytest.skip("Real-ESRGAN v3 checkpoints are not present")
+
+    source = tmp_path / "source.png"
+    output = tmp_path / "existing.png"
+    Image.new("RGB", (4, 3), "red").save(source)
+    output.write_bytes(b"preserve-me")
+
+    with pytest.raises(FileExistsError):
+        RealESRGANV3Upscaler().upscale(source, output, outscale=2)
+
+    assert output.read_bytes() == b"preserve-me"

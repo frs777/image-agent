@@ -1,0 +1,6 @@
+interface:
+  display_name: Image Agent Delegator
+  short_description: Generate and process images locally
+  default_prompt: Generate or process an image using my existing local image-agent CLI. Preserve source files and show me the operation plan before execution.
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "plan_id": "001",
+  "revision": 1,
+  "gates": [
+    {
+      "id": "context-baseline",
+      "condition": "CONTEXT records repository authority, architecture, runtime configuration, dependencies, exact verified commands and operational boundaries, with the source files identified.",
+      "evidence_class": "local",
+      "target": "repository",
+      "status": "verified",
+      "evidence": [
+        {
+          "path": ".agents/evidence/2026-12-06-project-os-baseline.md",
+          "sha256": "sha256:75e7f36bdedce9d8f1fd3c12495d94795217f03ca8bc472c0f7acd1b9160ecec",
+          "checked_on": "2026-12-06",
+          "target": "repository",
+          "revision": 1
+        }
+      ],
+      "next_action": "",
+      "reason": ""
+    },
+    {
+      "id": "verification-baseline",
+      "condition": "The local test suite and CLI help pass, and Project OS structural validation passes for the repository. Plan completion then writes and validates the fresh checkpoint receipt.",
+      "evidence_class": "local",
+      "target": "repository",
+      "status": "verified",
+      "evidence": [
+        {
+          "path": ".agents/evidence/2026-12-06-project-os-baseline.md",
+          "sha256": "sha256:75e7f36bdedce9d8f1fd3c12495d94795217f03ca8bc472c0f7acd1b9160ecec",
+          "checked_on": "2026-12-06",
+          "target": "repository",
+          "revision": 1
+        }
+      ],
+      "next_action": "",
+      "reason": ""
+    }
+  ]
+}
