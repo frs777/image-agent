@@ -46,8 +46,50 @@
       "resolution": "The owner confirmed the additional-copy behavior. Implemented centrally in the Python CLI using non-overwriting copy creation and returned details.additional_output_path. Verified by 31 focused tests and the full suite (294 passed, 12 opt-in live tests skipped). Updated README, design spec, delegator README/skill and OpenCode agent instructions so the CLI owns copying and agents do not duplicate it.",
       "status": "verified",
       "title": "Output-path behavior differs between OpenCode agent instructions and user-facing documentation"
+    },
+    {
+      "cause": "The backend may normalize dimensions to supported latent-grid multiples; this has not yet been confirmed from Lemonade/sd-cpp documentation or runtime tracing.",
+      "evidence": [
+        ".agents/evidence/2026-12-07-live-test-run.md"
+      ],
+      "id": "F-002",
+      "impact": "The CLI accepts and reports 300x480 generation parameters, but both tested Lemonade backends write 320x512 PNG files. Consumers relying on exact output dimensions receive a different size than requested.",
+      "observation": "Live CLI runs with Qwen interpreter and explicit model selection reproduced 320x512 output for both SD-Turbo and SDXL-Turbo when width=300 and height=480 were passed. CLI inspect independently confirmed the actual file dimensions.",
+      "priority": "high",
+      "project_os_finding_proof": {
+        "capture_input_sha256": "sha256:804f00a01a68c08cb101e6217e1b2a4e1efaf2686a70af2c03a917d0c85ced14",
+        "evidence_sha256": {
+          ".agents/evidence/2026-12-07-live-test-run.md": "sha256:3b82c394bcaa7a40383f03001fb300536f38df000cf608ebc2ee00a28cb06423"
+        },
+        "owner": "engineering-project-os",
+        "schema_version": 1
+      },
+      "required_check": "Determine and document the backend dimension constraints. Then either reject unsupported exact dimensions before generation or resize the completed image to the exact requested dimensions. Add live CLI regression coverage for SD-Turbo and SDXL-Turbo at 300x480.",
+      "status": "confirmed",
+      "title": "SD-Turbo and SDXL-Turbo do not return the requested 300x480 dimensions"
+    },
+    {
+      "cause": "The test currently requires exact prompt text from a generative LLM; the model output is not deterministic at that wording level. The grammar defect may indicate a translation/prompt quality issue.",
+      "evidence": [
+        ".agents/evidence/2026-12-07-live-test-run.md"
+      ],
+      "id": "F-003",
+      "impact": "The live interpreter suite has one failing case although the operation and core image meaning are preserved. The current exact-string assertion is sensitive to natural wording variation, while the actual output also contains a grammar defect that should be evaluated separately.",
+      "observation": "The tram generation case expected \"An old red tram traveling through rainy Krakow at night\" but received \"A old red tram running through a rainy Kraków night\". The operation remained generate and the core subject/action/setting were retained.",
+      "priority": "medium",
+      "project_os_finding_proof": {
+        "capture_input_sha256": "sha256:d157745f7de50ae2e5744903aec919ad4dd951e54dc9162b6082b7dcb5417d86",
+        "evidence_sha256": {
+          ".agents/evidence/2026-12-07-live-test-run.md": "sha256:3b82c394bcaa7a40383f03001fb300536f38df000cf608ebc2ee00a28cb06423"
+        },
+        "owner": "engineering-project-os",
+        "schema_version": 1
+      },
+      "required_check": "Define the interpreter prompt contract and test semantic fields or robust language constraints instead of an unstable exact sentence where appropriate. Preserve a quality assertion for grammatical English, then repeat the live case across multiple runs.",
+      "status": "confirmed",
+      "title": "Live Qwen interpreter regression test fails on exact prompt wording"
     }
   ],
-  "next_id": 2,
+  "next_id": 4,
   "schema_version": 1
 }
