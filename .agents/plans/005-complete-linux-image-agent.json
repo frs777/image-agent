@@ -154,8 +154,8 @@
       "target": "Linux desktop/runtime",
       "status": "pending",
       "evidence": [],
-      "next_action": "Implement and verify acceptance gate: Local Real-ESRGAN CLI path is verified end-to-end on Linux with the actual supported invocation; if interactive TTY acceptance is unavailable, the exact manual acceptance step and evidence are recorded rather than simulated.",
-      "reason": ""
+      "next_action": "Run the documented manual acceptance in a real Linux terminal: from the repository root execute `PYTHONPATH=src python3 -m image_agent -r 2x -f png`, enter `/home/frs/Obrazy/lemonade/image-agent-test-sd-turbo-20261207.png`, review the preview, confirm with `t`, then verify the reported output is a new PNG at 640x1024. Do not simulate a TTY.",
+      "reason": "Focused local adapter/CLI post-processing tests pass (36 passed), including checkpoint inference at 2x/3x/4x. The interactive file wizard cannot run in this shell: stdin is not a TTY, DISPLAY and WAYLAND_DISPLAY are unset, and the non-interactive CLI invocation exits 2 with the explicit interactive-terminal requirement. The exact owner-run acceptance command is recorded in .agents/evidence/2026-12-07-plan005-progress-and-realesrgan-tty.md. The interactive path remains unverified until run in a real terminal."
     }
   ]
 }
