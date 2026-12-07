@@ -31,8 +31,15 @@ The workflow YAML parsed successfully with the available YAML parser. `actionlin
 
 ## Execution boundary
 
-The workflow was not run on GitHub because the repository has no configured remote and no push/PR was authorized. The YAML and equivalent commands were validated locally; hosted CI execution remains pending. No package was installed in the user's environment, no model was downloaded, no service was restarted, and no release/publication occurred.
+The workflow was not run on GitHub because the repository has no configured remote and no push/PR was authorized. The YAML and equivalent commands were validated locally; hosted CI execution remains pending. After R-009, packages were installed only in a disposable `/tmp` venv, not in the user's active/system Python environment. No model was downloaded, no service was restarted, and no release/publication occurred.
 
+
+## R-009 documentation and CI revalidation
+
+- README now documents F-005 dynamic image-resource behavior and the CPU-only PyTorch installation path; the earlier F-005 warning is no longer present.
+- Optional Real-ESRGAN CI job now installs the CPU PyTorch wheel before `.[test,realesrgan]`, avoiding the unnecessary CUDA runtime on the Ubuntu CPU runner.
+- Local CPU-only clean-venv install and tests passed; evidence: `.agents/evidence/2026-12-07-clean-venv-installation.md`.
+- Workflow YAML and the locally equivalent core/Real-ESRGAN commands are validated. Hosted GitHub Actions remains unverified because no remote is configured and R-009 did not authorize remote/PR activity.
 
 ## Revision-2 documentation revalidation
 

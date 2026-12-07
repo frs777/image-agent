@@ -64,13 +64,13 @@
 
 ### Task 5 — Linux dependency and installation contract
 
-**Status:** declarations, optional import isolation, wheel metadata/build and README instructions verified. Evidence: `.agents/evidence/2026-12-07-linux-dependency-contract.md`. Clean-venv `pip install` remains pending separate owner approval; no packages were installed.
+**Status:** verified in a clean Python 3.14 venv. Base, test, lint, build and Real-ESRGAN extras installed successfully with CPU PyTorch 2.15.0+cpu; `pip check` clean, full suite 334 passed/14 opt-in live tests skipped and focused Real-ESRGAN/CLI suite 37 passed. Evidence: `.agents/evidence/2026-12-07-clean-venv-installation.md` and `.agents/evidence/2026-12-07-linux-dependency-contract.md`. The default CUDA PyTorch installation exceeded the 7.6-GB `/tmp` filesystem; the CPU wheel path is documented.
 
 **Files:** `pyproject.toml`, `README.md`, and installation documentation.
 
 - Separate base CLI dependencies from optional local Real-ESRGAN dependencies (PyTorch, NumPy, OpenCV) using appropriate extras or documented optional installation groups.
 - Define the supported Python/Linux environment and a clean-environment verification procedure.
-- Do not install dependencies in the user's environment. Validate metadata, wheel/build metadata and dependency declarations with tools already present.
+- Do not install dependencies in the user's active/system environment. The owner-approved disposable `/tmp` venv is the only installation target for R-009.
 
 ### Task 6 — Code quality and security
 
@@ -95,7 +95,7 @@
 
 ### Task 8 — Documentation and Linux CI
 
-**Status:** documentation and workflow definition verified locally; hosted CI execution remains pending because no remote is configured and push/PR is not authorized. Evidence: `.agents/evidence/2026-12-07-linux-docs-and-ci.md`.
+**Status:** README, acceptance scope and workflow updated for F-005 and CPU-only PyTorch; YAML and equivalent local core/Real-ESRGAN checks validated. Hosted CI execution remains pending because no remote is configured and R-009 does not authorize remote/PR activity. Evidence: `.agents/evidence/2026-12-07-linux-docs-and-ci.md` and `.agents/evidence/2026-12-07-clean-venv-installation.md`.
 
 **Files:** `README.md`, relevant docs/specs, and a new Linux CI workflow under `.github/workflows/`.
 
@@ -117,9 +117,10 @@
 - Live prompt acceptance is semantic and grammatical, not exact synonym/word-order equality. Required entities and scene attributes remain mandatory.
 - Platform support is Linux only.
 - No fixed application-wide image dimension/pixel cap. Model/backend hard constraints are authoritative; soft caps are advisory. Resource constraints for local operations are dynamic and must be reported accurately.
-- No dependency/model installation, persistent configuration change, service lifecycle action, remote operation, publication or deployment is included.
+- R-009 authorizes package installation only inside the disposable `/tmp/image-agent-venv-core-r009-1549` environment. No installation in the user's active/system environment, model download, persistent configuration change, service lifecycle action, remote operation, publication or deployment is included.
+- **Contract revision 3 (R-009, 2026-12-07):** the dependency gate now requires verified installation of base and optional extras in a disposable Python 3.14 venv while keeping the user's active/system Python untouched. Evidence hashes were revalidated for revision 3. The owner reserved the interactive Real-ESRGAN TTY test for after agent work; hosted CI still requires separate remote/PR authorization.
 - Plugin host installation and public license/release decisions require separate owner authorization.
 
 ## Acceptance and next action
 
-The adjacent JSON contract owns the nine acceptance gates. Six gates are verified: exact generation dimensions, interpreter prompt quality, seven-operation CLI matrix, model capability routing, F-005 dynamic resource policy and plugin source/package parity. Three gates remain pending: clean-venv installation (separate install approval), hosted CI (remote/PR approval) and local Real-ESRGAN interactive TTY acceptance. Current verification and the exact owner-run terminal step are recorded in `.agents/evidence/2026-12-07-plan005-progress-and-realesrgan-tty.md`. Next action: complete the clean-venv installation only after separate install approval, hosted CI only after remote/PR approval, and local Real-ESRGAN interactive TTY acceptance in a real terminal. Then revalidate the full plan and request R-007 closure.
+The adjacent JSON contract owns the nine acceptance gates. Seven gates are verified: exact generation dimensions, interpreter prompt quality, seven-operation CLI matrix, model capability routing, clean-venv dependency reproducibility, F-005 dynamic resource policy and plugin source/package parity. Two gates remain pending: hosted CI execution (requires separate remote/PR authorization) and the owner's interactive Real-ESRGAN TTY acceptance. The user explicitly reserved the latter to perform after agent work is complete; the exact command and expected output are recorded in `.agents/evidence/2026-12-07-plan005-progress-and-realesrgan-tty.md`. Next action: finish local documentation/evidence verification and commit. Then hand over the exact terminal test to the owner; do not simulate it. Hosted CI remains blocked until separately authorized.

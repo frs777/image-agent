@@ -19,16 +19,26 @@ Dodatkowe grupy zależności:
 python -m pip install -e '.[test]'
 
 # lokalny Real-ESRGAN v3 (`-r` / local.realesrgan_v3)
+# CPU-only PyTorch (np. system bez CUDA):
+python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch>=2.15,<3'
+python -m pip install -e '.[realesrgan]'
+
+# Dla GPU najpierw zainstaluj wariant PyTorch zgodny z CUDA/ROCm,
+# a następnie doinstaluj extra projektu:
 python -m pip install -e '.[realesrgan]'
 
 # narzędzia deweloperskie (testy, lint, budowanie wheel)
 python -m pip install -e '.[test,lint,build]'
 
-# testy oraz lokalny Real-ESRGAN
+# testy oraz lokalny Real-ESRGAN (CPU-only):
+python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch>=2.15,<3'
 python -m pip install -e '.[test,realesrgan]'
+
+# Dla GPU: najpierw zainstaluj właściwy wariant PyTorch, potem:
+# python -m pip install -e '.[test,realesrgan]'
 ```
 
-`realesrgan` jest opcjonalny: zawiera PyTorch, NumPy i OpenCV headless. Nie jest potrzebny do generowania przez Lemonade ani do lokalnych operacji Pillow (resize, convert, palette, compress, inspect). W środowisku GPU dobierz wariant PyTorch zgodny z akceleratorem; extra określa zakres wersji, ale nie instaluje sterowników ani nie konfiguruje GPU. W Arch Linux systemowy pakiet `python-opencv` może dostarczać moduł `cv2`; w odizolowanym venv użyj extra pip.
+`realesrgan` jest opcjonalny: zawiera PyTorch, NumPy i OpenCV headless. Nie jest potrzebny do generowania przez Lemonade ani do lokalnych operacji Pillow (resize, convert, palette, compress, inspect). Extra określa zakres wersji PyTorch, ale nie wybiera wariantu CPU/GPU, nie instaluje sterowników ani nie konfiguruje akceleratora. Na Linux domyślny wheel PyTorch z PyPI może dołączyć duży stos CUDA; na komputerze CPU-only zainstaluj najpierw wariant CPU z oficjalnego indeksu PyTorch (komenda powyżej), a następnie extra. W środowisku GPU dobierz i zainstaluj wariant PyTorch zgodny z akceleratorem przed doinstalowaniem extra. W Arch Linux systemowy pakiet `python-opencv` może dostarczać moduł `cv2`; w odizolowanym venv użyj extra pip.
 
 Instalacja Image Agent nie pobiera wag Real-ESRGAN ani modeli Lemonade. Wagi `models/realesrgan/` muszą być już obecne. Brak opcjonalnych pakietów nie blokuje importu ani uruchomienia podstawowego CLI; próba lokalnego upscale bez nich kończy się czytelnym błędem zależności.
 
@@ -240,11 +250,11 @@ Dotychczasowy `UpscaleAdapter` Lemonade pozostaje dostępny dla operacji kierowa
 - Kompresja obsługuje wyjście PNG/JPEG/WEBP. Zachowuje wymiary; PNG może redukować paletę, JPEG/WEBP testują kolejne poziomy jakości.
 - Domyślny katalog wynikowy: `/home/frs/Obrazy/lemonade`; jawna ścieżka w poleceniu nadpisuje tylko domyślną lokalizację dla danego zadania.
 - **Kwalifikacja LLM:** Qwen2.5-1.5B jest obecnie jedynym modelem interpretera zakwalifikowanym pełnym live zestawem. Inne modele oznaczone `chat` są wykrywane i wybieralne, ale mogą błędnie interpretować obiekty/kolory lub pomijać szczegóły. Szczegóły w `docs/model-qualification-linux.md`.
-- **Limit pamięci obrazów (F-005):** aplikacja nie ma jeszcze wspólnego górnego limitu wymiarów/liczby pikseli. Bardzo duże obrazy lub żądane rozmiary mogą zużywać nadmierną ilość pamięci. Limit pozostaje do ustalenia i wdrożenia; nie traktuj obecnego CLI jako zabezpieczonego dla dowolnie dużych plików.
+- **Rozmiar i pamięć obrazów (F-005):** nie ma globalnego limitu szerokości, wysokości ani liczby pikseli. Generowanie respektuje wyłącznie jawne twarde ograniczenia wybranego modelu/backendu; `soft_pixel_cap` jest ostrzeżeniem, nie blokadą. Operacje lokalne sprawdzają dynamicznie dostępną pamięć hosta/kontenera, a Real-ESRGAN dodatkowo wolną pamięć CUDA. Inspekcja metadanych nie dekoduje całego obrazu; błędy alokacji są raportowane bez automatycznego zmniejszania wymiarów. Estymacja zasobów nie gwarantuje powodzenia późniejszej alokacji, a zewnętrzny OOM-kill może zakończyć proces bez raportu aplikacji. Szczegóły: `docs/image-size-resource-policy.md`.
 - **SVG:** wejście SVG nie jest obsługiwane przez bieżący pipeline Pillow/Real-ESRGAN. Przed użyciem należy zrasteryzować SVG do PNG.
 - **SDXL-Base-1.0:** model jest pobrany i rozpoznawany przez router, ale nie ma potwierdzonego live generowania w tym środowisku. SDXL-Turbo jest backendem regresyjnym, SD-Turbo modelem głównego testu.
 - **Interaktywny Real-ESRGAN CLI:** lokalne checkpointy 2×/3×/4× przechodzą testy inferencji, ale kreator TTY dla połączonego `-r -f` nie został zweryfikowany w środowisku bez dostępnego terminala graficznego.
-- **Instalacja:** instrukcje Linux i metadane wheel są sprawdzone, ale czysta instalacja w venv nie została wykonana w ramach tego audytu. Nie instalowano pakietów w środowisku użytkownika.
+- **Instalacja:** czysty venv Python 3.14 z bazą, extras `test`, `lint`, `build` i opcjonalnym Real-ESRGAN został zweryfikowany na CPU (`torch 2.15.0+cpu`, NumPy 2.5.5, OpenCV 5.1.0, Pillow 13.0.0). Pełny zestaw testów: 334 passed, 14 opt-in live tests skipped; testy Real-ESRGAN/CLI: 37 passed. Bezpośrednia instalacja domyślnego wheel PyTorch z CUDA nie zmieściła się w 7,6-GB `/tmp`; dlatego dla CPU-only dokumentowana jest instalacja wariantu CPU przed extra. Pakiety zainstalowano wyłącznie w tymczasowym venv, nie w środowisku użytkownika.
 - **Dystrybucja:** hostowa instalacja/aktualizacja pluginu, publiczny release i publikacja nie zostały wykonane.
 
 ## CI Linux

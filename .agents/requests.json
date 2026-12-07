@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "next_id": 9,
+  "next_id": 10,
   "requests": [
     {
       "id": "R-001",
@@ -129,6 +129,22 @@
         "quality-security"
       ],
       "decision": "Owner-approved F-005 policy integrated into plan 005 revision 2. Implementation and verification remain pending."
+    },
+    {
+      "id": "R-009",
+      "recorded_on": "2026-12-07",
+      "source_text": "masz zgode test przeprowadzimy jak zakonczysz",
+      "interpretation": "The user authorizes the remaining local completion work, including installing declared base and optional dependencies only inside a disposable Linux virtual environment and validating reproducibility. The user reserves the interactive Real-ESRGAN terminal acceptance test to perform personally after the agent finishes.",
+      "origin_plan": "005",
+      "target_plan": "005",
+      "relation": "same_outcome",
+      "status": "integrated",
+      "gate_ids": [
+        "linux-dependency-reproducibility",
+        "docs-and-ci",
+        "local-realesrgan-cli-acceptance"
+      ],
+      "decision": "Authorized: create a disposable venv under /tmp and pip-install the project base plus declared optional extras there, then run clean-environment checks and complete remaining local documentation/CI validation. The owner will run the real interactive Real-ESRGAN TTY acceptance after agent work is finished. This wording does not authorize configuring a remote, push, PR, hosted CI trigger, publication, deployment, release, or any unrelated installation/configuration/service action."
     }
   ]
 }

@@ -69,6 +69,9 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
 
+      - name: Install CPU PyTorch
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.15,<3"
+
       - name: Install optional Real-ESRGAN dependencies
         run: python -m pip install -e ".[test,realesrgan]"
 

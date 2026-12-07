@@ -137,7 +137,7 @@
         "capture_input_sha256": "sha256:c4f4d383d1dcdd47dac95ab7948c38fed18eb3b333461a59290b4ca7a5528b9e",
         "evidence_sha256": {
           ".agents/evidence/2026-12-07-f005-dynamic-resource-policy.md": "sha256:b463283a6d6740266f9b88be3589f5d0089e25ca313e1214a0a4b79d6401c74a",
-          "docs/acceptance-scope-linux.md": "sha256:280d693547347412ddde3725a20eb0c44f943dbc9bcd29f9d5e4965f9a905242",
+          "docs/acceptance-scope-linux.md": "sha256:2b6c1166ad9a59a3b6f7f3984238b569ba8aed07b8e7305501b8532fee1d2ee3",
           "docs/image-size-resource-policy.md": "sha256:72abfebdeda1ac7e8b05d83cce8ba9c15de5e89dd775b0bbd6c6755bef06cf9b",
           "src/image_agent/adapters/common.py": "sha256:d65938c22038adc56e6c52d7945a19b2c57e19881f85abcc7359cd560c317079",
           "src/image_agent/adapters/generation.py": "sha256:027795dd0684e97b7ac94678af1a680fb0ac97f879c30129c5b41400e2a7303d",

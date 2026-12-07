@@ -38,8 +38,14 @@ Target: Linux, Python 3.14.10.
 
 ## Authorization boundary and remaining proof
 
-No package, venv, model, driver or system dependency was installed or removed. No package upgrade was run. The actual clean-venv `pip install` flow has therefore **not** been executed; it remains pending separate approval for package installation. The wheel build and metadata validation prove the declared dependency contract, not a clean-environment installation.
+At the time this initial dependency-contract evidence was recorded, no package, venv, model, driver or system dependency had been installed or removed, and the clean-venv `pip install` flow was still awaiting separate approval. The owner later approved R-009; the resulting clean-venv installation and verification are recorded in the subsequent **R-009 clean-venv acceptance** section and `.agents/evidence/2026-12-07-clean-venv-installation.md`. No package was installed in the user's active/system Python environment.
 
+
+## R-009 clean-venv acceptance
+
+A clean Python 3.14.10 venv was created at `/tmp/image-agent-venv-core-r009-1549`. Installed base plus `[test,lint,build]`, then CPU-only PyTorch 2.15.0+cpu from the official CPU wheel index, then `[realesrgan]`. The extra accepted the CPU build under its declared `torch>=2.15,<3` constraint. `pip check` reported no broken requirements. Full suite **334 passed, 14 skipped**; Real-ESRGAN/CLI focused suite **37 passed**; Ruff, production security checks, compileall, CLI help and wheel build passed. Exact commands and the failed default CUDA-wheel attempt are documented in `.agents/evidence/2026-12-07-clean-venv-installation.md`.
+
+A separate attempt to install all extras in one command selected PyTorch's CUDA 13 dependency stack and failed with `Errno 28` on the 7.6-GB `/tmp` filesystem. The partial venv was preserved, not deleted. The successful CPU-only path is now documented in README and the optional Real-ESRGAN CI job.
 
 ## Revision-2 revalidation
 
