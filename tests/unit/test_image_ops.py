@@ -247,3 +247,35 @@ with Image.open(sys.argv[2]) as result:
 
     assert completed.returncode == 0, completed.stderr
     assert output.is_file()
+
+
+def test_inspector_reads_metadata_without_decoding_pixels(monkeypatch):
+    def fail_decode(self, *args, **kwargs):
+        raise AssertionError("metadata inspection must not decode image pixels")
+
+    monkeypatch.setattr(Image.Image, "load", fail_decode)
+
+    info = ImageInspector().inspect(RGB)
+
+    assert (info.width, info.height, info.format) == (16, 12, "PNG")
+
+
+def test_processor_reports_memory_exhaustion_without_claiming_success(monkeypatch, tmp_path):
+    from image_agent.resources import ImageResourceError
+
+    def fail_decode(self, *args, **kwargs):
+        raise MemoryError("simulated allocation failure")
+
+    monkeypatch.setattr(Image.Image, "load", fail_decode)
+
+    with pytest.raises(ImageResourceError, match="convert.*available memory"):
+        ImageProcessor().convert(RGB, tmp_path / "out.png", "PNG")
+
+
+def test_processor_checks_live_memory_headroom_before_decoding(monkeypatch, tmp_path):
+    from image_agent.resources import ImageResourceError
+
+    monkeypatch.setattr("image_agent.resources.available_memory_bytes", lambda: 1)
+
+    with pytest.raises(ImageResourceError, match="convert requires at least.*currently available"):
+        ImageProcessor().convert(RGB, tmp_path / "out.png", "PNG")

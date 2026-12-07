@@ -7,6 +7,7 @@ from typing import Any
 
 from PIL import Image
 
+from ..resources import ensure_available_memory, translate_memory_errors
 from ..storage import OutputWriter
 
 MODEL_ID = "realesr-general-x4v3"
@@ -69,6 +70,7 @@ class RealESRGANV3Upscaler:
                 f"{self.model_path} and {self.wdn_model_path}"
             )
 
+    @translate_memory_errors("Real-ESRGAN upscaling")
     def upscale(
         self,
         input_path: str | Path,
@@ -87,6 +89,22 @@ class RealESRGANV3Upscaler:
 
         torch, np, cv2 = self._runtime()
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        with Image.open(source_path) as probe:
+            source_width, source_height = probe.size
+        source_pixels = source_width * source_height
+        checkpoint_bytes = self.model_path.stat().st_size + self.wdn_model_path.stat().st_size
+        if device.type == "cuda":
+            host_required = source_pixels * 448 + checkpoint_bytes * 3
+            ensure_available_memory(host_required, "Real-ESRGAN host-side buffers")
+            free_gpu_bytes, _ = torch.cuda.mem_get_info(device)
+            gpu_required = source_pixels * 192 + self.model_path.stat().st_size
+            ensure_available_memory(
+                gpu_required, "Real-ESRGAN inference", available_bytes=free_gpu_bytes,
+                resource_name="GPU memory",
+            )
+        else:
+            cpu_required = source_pixels * 512 + checkpoint_bytes * 3
+            ensure_available_memory(cpu_required, "Real-ESRGAN CPU inference")
         model = _build_srvgg_model(torch)
         general = self._load_weights(torch, self.model_path)
         wdn = self._load_weights(torch, self.wdn_model_path)

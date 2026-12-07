@@ -41,3 +41,10 @@ The full application suite after F-002/F-003 changes: **304 passed, 14 skipped**
 ## Conclusion
 
 The complete seven-operation CLI matrix has been exercised. Explicit output paths are non-overwriting; automatic paths use unique names. All live test artifacts were written to new paths. The matrix gate is verified for the current Linux/Lemonade environment; local Real-ESRGAN interactive wizard acceptance remains a separate plan gate because the desktop/TTY was unavailable.
+
+
+## Revision-2 revalidation
+
+- Current full suite after F-005 implementation: **334 passed, 14 skipped**.
+- Ruff full source/tests and production security rules: **All checks passed**.
+- The current suite includes dynamic memory preflight, model hard-limit and soft-cap advisory tests.

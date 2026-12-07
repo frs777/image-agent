@@ -201,3 +201,83 @@ def test_decode_png_response_requires_string_base64_field():
 
     with pytest.raises(TypeError, match="b64_json must be a string"):
         decode_png_response({"data": [{"b64_json": 123}]})
+
+
+def test_generation_rejects_dimensions_above_explicit_hard_model_constraints(tmp_path):
+    intent = ImageIntent.from_mapping({
+        "operation": "generate", "prompt": "large image",
+        "output_path": str(tmp_path / "large.png"), "width": 2048, "height": 1024,
+    })
+    client = FakeClient({"data": [{"b64_json": base64.b64encode(png_bytes()).decode()}]})
+    model = ModelInfo(
+        "bounded-model", labels=("image",), downloaded=True,
+        recipe_options={"width": 512, "height": 512},
+        raw={"image_constraints": {"max_width": 1024, "max_height": 2048, "max_pixels": 2_000_000}},
+    )
+
+    with pytest.raises(ValueError, match="max_width.*1024"):
+        GenerationAdapter(client).execute(intent, model)
+
+    assert client.calls == []
+
+
+def test_generation_does_not_treat_soft_pixel_cap_as_hard_limit(tmp_path):
+    intent = ImageIntent.from_mapping({
+        "operation": "generate", "prompt": "large image",
+        "output_path": str(tmp_path / "large.png"), "width": 1200, "height": 1200,
+    })
+    client = FakeClient({"data": [{"b64_json": base64.b64encode(png_bytes((1200, 1200))).decode()}]})
+    model = ModelInfo(
+        "soft-cap-model", labels=("image",), downloaded=True,
+        recipe_options={"width": 512, "height": 512, "soft_pixel_cap": 262144},
+    )
+
+    with pytest.warns(UserWarning, match="advisory soft_pixel_cap=262144"):
+        result = GenerationAdapter(client).execute(intent, model)
+
+    assert client.calls[0][2]["size"] == "1200x1200"
+    assert (result.width, result.height) == (1200, 1200)
+
+
+def test_generation_options_do_not_impose_an_application_wide_pixel_cap(tmp_path):
+    from image_agent.adapters.generation import build_generation_options
+
+    intent = ImageIntent.from_mapping({
+        "operation": "generate", "prompt": "very large image",
+        "output_path": str(tmp_path / "huge.png"), "width": 20000, "height": 20000,
+    })
+    model = ModelInfo(
+        "unbounded-model", labels=("image",), downloaded=True,
+        recipe_options={"width": 512, "height": 512},
+    )
+
+    assert build_generation_options(intent, model)["size"] == "20000x20000"
+
+
+def test_generation_normalization_checks_live_memory_before_resizing(monkeypatch):
+    from image_agent.adapters.common import normalize_png_dimensions
+    from image_agent.resources import ImageResourceError
+
+    monkeypatch.setattr("image_agent.resources.available_memory_bytes", lambda: 1)
+
+    with pytest.raises(ImageResourceError, match="generation output normalization requires at least"):
+        normalize_png_dimensions(png_bytes((64, 64)), 4096, 4096)
+
+
+def test_soft_pixel_cap_is_reported_as_advisory_not_enforced(tmp_path):
+    from image_agent.adapters.generation import generation_advisories
+
+    intent = ImageIntent.from_mapping({
+        "operation": "generate", "prompt": "large image",
+        "output_path": str(tmp_path / "large.png"), "width": 1200, "height": 1200,
+    })
+    model = ModelInfo(
+        "SDXL-Turbo", labels=("image",), downloaded=True,
+        recipe_options={"width": 512, "height": 512, "soft_pixel_cap": 1_048_576},
+    )
+
+    warnings = generation_advisories(intent, model)
+
+    assert len(warnings) == 1
+    assert "advisory soft_pixel_cap=1048576" in warnings[0]
+    assert "will not silently reduce" in warnings[0]

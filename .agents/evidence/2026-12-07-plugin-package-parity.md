@@ -48,3 +48,8 @@ No plugin was installed or updated in ChatGPT, Codex or another host. No release
 ## Conclusion
 
 Current plugin source and a fresh root-level archive are in exact byte parity, manifests/references are valid, and the live delegator dry-run protocol works. The package-parity gate is verified; host installation/update remains outside this authorization.
+
+
+## Revision-2 revalidation
+
+Built `/tmp/image-agent-delegator-f005.zip` from the six current source files and compared every archived byte with its source. All six matched. SHA-256: `31cc4449eee34ea0d7f3f00dfd3e2512fe9c2d82d0e7f8a722359f86d496dd2e`.

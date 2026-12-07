@@ -9,6 +9,7 @@ from ..image_ops import ImageInspector
 from ..intent import ImageIntent, ImageOperation
 from ..lemonade import LemonadeClient
 from ..models import ModelInfo
+from ..resources import ensure_available_memory, translate_memory_errors
 from ..results import ImageResult
 from ..storage import OutputWriter
 from .common import decode_png_response, require_output_path, write_image_result
@@ -25,6 +26,7 @@ class UpscaleAdapter:
         self._writer = writer or OutputWriter()
         self._inspector = inspector or ImageInspector()
 
+    @translate_memory_errors("Lemonade upscaling input preparation")
     def execute(self, intent: ImageIntent, model: ModelInfo) -> ImageResult:
         if intent.operation is not ImageOperation.UPSCALE:
             raise ValueError("UpscaleAdapter requires an upscale intent")
@@ -48,6 +50,9 @@ class UpscaleAdapter:
                     raise ValueError(f"upscale_factor exceeds the model maximum {maximum}")
             options["upscale_factor"] = intent.upscale_factor
 
+        with Image.open(intent.input_path) as probe:
+            required = probe.width * probe.height * 8
+        ensure_available_memory(required, "Lemonade upscaling input preparation")
         with Image.open(intent.input_path) as source:
             source.load()
             png_buffer = BytesIO()

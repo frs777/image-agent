@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "next_id": 8,
+  "next_id": 9,
   "requests": [
     {
       "id": "R-001",
@@ -115,6 +115,20 @@
         "local-realesrgan-cli-acceptance"
       ],
       "decision": "Integrated into plan 005. Execution is authorized within the existing project boundaries; no package/model install or download, persistent configuration change, service/process lifecycle action, push, publication, deployment or release is authorized."
+    },
+    {
+      "id": "R-008",
+      "recorded_on": "2026-12-07",
+      "source_text": "zgoda na polityke",
+      "interpretation": "The user approved the F-005 policy: no fixed application-wide image dimension or pixel cap; generation constraints must come from explicit model/backend capabilities; all other operations must respond to actual available resources without silently shrinking or rejecting requests based on arbitrary constants; report resource failures and offer feasible alternatives.",
+      "origin_plan": "005",
+      "target_plan": "005",
+      "relation": "same_outcome",
+      "status": "integrated",
+      "gate_ids": [
+        "quality-security"
+      ],
+      "decision": "Owner-approved F-005 policy integrated into plan 005 revision 2. Implementation and verification remain pending."
     }
   ]
 }

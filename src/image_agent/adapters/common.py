@@ -11,6 +11,7 @@ from PIL import Image, UnidentifiedImageError
 
 from ..image_ops import ImageInfo, ImageInspector
 from ..models import ModelInfo
+from ..resources import ensure_available_memory, translate_memory_errors
 from ..results import ImageResult
 from ..storage import OutputWriter
 
@@ -56,12 +57,15 @@ def decode_png_response(response: Mapping[str, Any]) -> bytes:
     return image_bytes
 
 
+@translate_memory_errors("generation output normalization")
 def normalize_png_dimensions(image_bytes: bytes, width: int, height: int) -> bytes:
     """Return a PNG at the requested dimensions, preserving transparency."""
     with Image.open(BytesIO(image_bytes)) as source:
-        source.load()
         if source.size == (width, height):
             return image_bytes
+        required = (source.width * source.height + width * height) * 4
+        ensure_available_memory(required, "generation output normalization")
+        source.load()
 
         image = source
         if source.mode == "P":

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "plan_id": "005",
-  "revision": 1,
+  "revision": 2,
   "gates": [
     {
       "id": "generation-size-contract",
@@ -15,7 +15,7 @@
           "sha256": "sha256:4fec31dbdf65170803b3b1c9fc77728aeeba8066779997c342279bc7d9811acf",
           "checked_on": "2026-12-07",
           "target": "Linux Lemonade runtime",
-          "revision": 1
+          "revision": 2
         }
       ],
       "next_action": "",
@@ -33,7 +33,7 @@
           "sha256": "sha256:3c963a6b12f329c76ab9cb0bc219aad44981584fcfbb2176675551edc5860a09",
           "checked_on": "2026-12-07",
           "target": "Linux Lemonade runtime",
-          "revision": 1
+          "revision": 2
         }
       ],
       "next_action": "",
@@ -48,10 +48,10 @@
       "evidence": [
         {
           "path": ".agents/evidence/2026-12-07-cli-operation-matrix.md",
-          "sha256": "sha256:ef44066f3bf3b24295370486ae20c9433c2d318a2ea9d7bae5aad7b37e73587a",
+          "sha256": "sha256:29b3f9a69319245dcd980c864f896f90a94d46916793151852a6608ef78ca1a0",
           "checked_on": "2026-12-07",
           "target": "Linux repository and runtime",
-          "revision": 1
+          "revision": 2
         }
       ],
       "next_action": "",
@@ -69,7 +69,14 @@
           "sha256": "sha256:7eb9994764881b2c024c2146bf82b011c6bfa50841caf714960cc195a5af38aa",
           "checked_on": "2026-12-07",
           "target": "Linux Lemonade runtime",
-          "revision": 1
+          "revision": 2
+        },
+        {
+          "path": ".agents/evidence/2026-12-07-f005-dynamic-resource-policy.md",
+          "sha256": "sha256:b463283a6d6740266f9b88be3589f5d0089e25ca313e1214a0a4b79d6401c74a",
+          "checked_on": "2026-12-07",
+          "target": "Linux Lemonade runtime",
+          "revision": 2
         }
       ],
       "next_action": "",
@@ -84,10 +91,10 @@
       "evidence": [
         {
           "path": ".agents/evidence/2026-12-07-linux-dependency-contract.md",
-          "sha256": "sha256:8268158e9cd266ee1079aa03eec012f0d1ae1c368d47a5fe5d400d1b4401a75e",
+          "sha256": "sha256:0202c1e4b893029bdc6eddad0e907def1dabbf915b5adf9e4df66f51b811e9a4",
           "checked_on": "2026-12-07",
           "target": "Linux repository",
-          "revision": 1
+          "revision": 2
         }
       ],
       "next_action": "Await separate explicit approval to create a disposable Linux venv and run pip installation of the base and optional extras; installation is not authorized by the current project boundaries.",
@@ -98,18 +105,18 @@
       "condition": "Ruff findings are resolved or individually justified, tests cover path/output safety and prompt injection, and the full automated suite passes without disabling tests.",
       "evidence_class": "local",
       "target": "Linux repository",
-      "status": "pending",
+      "status": "verified",
       "evidence": [
         {
-          "path": ".agents/evidence/2026-12-07-quality-security-audit.md",
-          "sha256": "sha256:137f61931377b54bcb892b4fe8712c1f67f7c2cd10824c338169114d36469171",
+          "path": ".agents/evidence/2026-12-07-f005-dynamic-resource-policy.md",
+          "sha256": "sha256:b463283a6d6740266f9b88be3589f5d0089e25ca313e1214a0a4b79d6401c74a",
           "checked_on": "2026-12-07",
           "target": "Linux repository",
-          "revision": 1
+          "revision": 2
         }
       ],
-      "next_action": "Await owner decision on the maximum image dimension/pixel budget (F-005); then enforce it across intent parsing, generation normalization, Pillow processing, inspection and local Real-ESRGAN, with boundary/decompression-bomb tests.",
-      "reason": "Ruff and production security rules pass; output collision/symlink, delegator shell boundary and prompt-injection tests pass. F-005 remains confirmed: there is no consistent application-level pixel budget and ImageInspector fully decodes images for metadata. No arbitrary limit was selected without owner direction."
+      "next_action": "No remaining F-005 action. Continue with the three separate pending plan gates.",
+      "reason": "Owner-approved F-005 policy R-008 is implemented and verified: no fixed application-wide image cap, explicit hard model constraints, soft-cap advisories, dynamic resource checks, metadata-only inspection and memory-failure reporting."
     },
     {
       "id": "plugin-package-parity",
@@ -120,10 +127,10 @@
       "evidence": [
         {
           "path": ".agents/evidence/2026-12-07-plugin-package-parity.md",
-          "sha256": "sha256:3462566cca6a2cdab04ecabdd40262a4a052a9af290b81ae05a0c2cfc92787ec",
+          "sha256": "sha256:8f0b05f38b61ee40f8b59c58f9c4b0d5d4afcf0630ca9f6aaf0899bea5774b22",
           "checked_on": "2026-12-07",
           "target": "Linux repository",
-          "revision": 1
+          "revision": 2
         }
       ],
       "next_action": "",
@@ -138,10 +145,24 @@
       "evidence": [
         {
           "path": ".agents/evidence/2026-12-07-linux-docs-and-ci.md",
-          "sha256": "sha256:472d9e35b006efee8ac7675303100e058b3af10fb0fe8bc6227ea993724f5830",
+          "sha256": "sha256:495454a334e594c8f01b5919d0502763f6853e0693ec07a682a9d7000df805b8",
           "checked_on": "2026-12-07",
           "target": "Linux repository",
-          "revision": 1
+          "revision": 2
+        },
+        {
+          "path": "docs/image-size-resource-policy.md",
+          "sha256": "sha256:72abfebdeda1ac7e8b05d83cce8ba9c15de5e89dd775b0bbd6c6755bef06cf9b",
+          "checked_on": "2026-12-07",
+          "target": "Linux repository",
+          "revision": 2
+        },
+        {
+          "path": "docs/acceptance-scope-linux.md",
+          "sha256": "sha256:280d693547347412ddde3725a20eb0c44f943dbc9bcd29f9d5e4965f9a905242",
+          "checked_on": "2026-12-07",
+          "target": "Linux repository",
+          "revision": 2
         }
       ],
       "next_action": "After an owner-approved remote/PR action, observe the GitHub Actions workflow on the hosted runner and resolve any runner-specific failures. No remote is currently configured and no push was authorized.",

@@ -74,7 +74,7 @@
 
 ### Task 6 — Code quality and security
 
-**Status:** Ruff and production security rules clean; focused path/output/prompt-injection tests pass. F-005 remains open: there is no shared maximum image pixel/dimension policy. Evidence: `.agents/evidence/2026-12-07-quality-security-audit.md`. Await owner decision before imposing a limit.
+**Status:** F-005 dynamic resource policy implemented and verified. Evidence: `.agents/evidence/2026-12-07-f005-dynamic-resource-policy.md`; no fixed application-wide dimension/pixel cap, explicit model hard limits, soft-cap warnings, live memory checks and allocation-failure reporting.
 
 **Files:** only files implicated by Ruff findings or concrete security/test gaps; corresponding tests.
 
@@ -116,9 +116,10 @@
 - Exact output dimensions are the contract when the user explicitly supplies width and height; the backend may generate at a supported size internally, but the saved PNG must match the requested dimensions.
 - Live prompt acceptance is semantic and grammatical, not exact synonym/word-order equality. Required entities and scene attributes remain mandatory.
 - Platform support is Linux only.
+- No fixed application-wide image dimension/pixel cap. Model/backend hard constraints are authoritative; soft caps are advisory. Resource constraints for local operations are dynamic and must be reported accurately.
 - No dependency/model installation, persistent configuration change, service lifecycle action, remote operation, publication or deployment is included.
 - Plugin host installation and public license/release decisions require separate owner authorization.
 
 ## Acceptance and next action
 
-The adjacent JSON contract owns the nine acceptance gates. Five gates are verified: exact generation dimensions, interpreter prompt quality, seven-operation CLI matrix, model capability routing and plugin source/package parity. Four gates remain pending: clean-venv installation (separate install approval), F-005 resource limits (owner decision), hosted CI (remote/PR approval) and local Real-ESRGAN interactive TTY acceptance. Current verification and the exact owner-run terminal step are recorded in `.agents/evidence/2026-12-07-plan005-progress-and-realesrgan-tty.md`. Next action: obtain the owner-selected maximum width, height and total pixel count for F-005; do not impose an arbitrary limit. Then enforce the approved policy consistently and run boundary/decompression-bomb tests. The other three gates remain subject to their separate access/authorization requirements.
+The adjacent JSON contract owns the nine acceptance gates. Six gates are verified: exact generation dimensions, interpreter prompt quality, seven-operation CLI matrix, model capability routing, F-005 dynamic resource policy and plugin source/package parity. Three gates remain pending: clean-venv installation (separate install approval), hosted CI (remote/PR approval) and local Real-ESRGAN interactive TTY acceptance. Current verification and the exact owner-run terminal step are recorded in `.agents/evidence/2026-12-07-plan005-progress-and-realesrgan-tty.md`. Next action: complete the clean-venv installation only after separate install approval, hosted CI only after remote/PR approval, and local Real-ESRGAN interactive TTY acceptance in a real terminal. Then revalidate the full plan and request R-007 closure.

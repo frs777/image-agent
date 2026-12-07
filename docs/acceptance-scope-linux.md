@@ -32,7 +32,7 @@ Evidence records are in `.agents/evidence/` and the current acceptance plan is `
 
 ## Remaining acceptance blockers / owner decisions
 
-- **F-005 resource limit:** no application-level maximum image dimensions/pixel count. Owner must choose a limit/policy before enforcement; do not silently impose an arbitrary cap.
+- **F-005 resource policy (owner-approved R-008):** implemented and covered by tests. No fixed application-wide image dimension/pixel cap. Generation enforces only explicit hard model/backend constraints; `soft_pixel_cap` remains advisory. Local processing checks a minimum working-set estimate against live host/container memory; Real-ESRGAN also checks free CUDA memory. Metadata inspection avoids full pixel decoding. Pillow's fixed decompression-bomb pixel threshold is disabled in favor of these dynamic resource checks. Memory exhaustion is reported; requested dimensions are never silently reduced. Details: `docs/image-size-resource-policy.md`.
 - **Clean installation:** base and optional dependency metadata, wheel build and install instructions are verified. A clean venv install has not been run because package installation requires separate approval.
 - **Local Real-ESRGAN interactive wizard:** actual checkpoint inference is tested, but the interactive `-r -f` TTY flow could not be exercised in the available desktop environment. Do not simulate a TTY.
 - **SDXL-Base-1.0:** catalog routing works, but live generation was not attempted because its 6.46 GB model exceeded the available memory headroom at the time.
@@ -52,3 +52,6 @@ Evidence records are in `.agents/evidence/` and the current acceptance plan is `
 ## TODO interpretation
 
 Open TODO items are not all blockers for the current image-only scope. Items explicitly under future modal extensions, GUI, registry search/download and public distribution are deferred. Core image operations, CLI contracts, model discovery/selection, Linux dependencies, plugin source, security and acceptance evidence remain in plan 005. The model-qualification matrix is deliberately evidence-driven; an unqualified model is not silently treated as supported merely because Lemonade reports a `chat` or `image` label.
+
+
+Documentation note: `README.md` still contains the older F-005 wording. It is also a protected evidence input for F-001; this implementation did not rewrite it or refresh that finding's evidence snapshot. The current F-005 policy is documented in `docs/image-size-resource-policy.md` and this acceptance scope. A README update should be paired with an explicit F-001 evidence/snapshot review.

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from io import BytesIO
 from os import PathLike
@@ -7,6 +8,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from .resources import ensure_available_memory, translate_memory_errors
 from .storage import OutputWriter
 
 
@@ -44,16 +46,17 @@ class ImageInspector:
     def inspect(self, path: str | PathLike[str]) -> ImageInfo:
         image_path = Path(path)
         with Image.open(image_path) as image:
-            image.load()
             if image.format is None:
                 raise ValueError(f"Image format could not be identified: {image_path}")
-            return ImageInfo(
+            info = ImageInfo(
                 width=image.width,
                 height=image.height,
                 format=image.format,
                 mode=image.mode,
                 file_size_bytes=image_path.stat().st_size,
             )
+            image.verify()
+            return info
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,6 +71,7 @@ class ImageProcessor:
     def __init__(self, writer: OutputWriter | None = None) -> None:
         self._writer = writer or OutputWriter()
 
+    @translate_memory_errors("resize")
     def resize(
         self,
         input_path: str | PathLike[str],
@@ -76,6 +80,7 @@ class ImageProcessor:
         height: int,
     ) -> Path:
         _validate_dimensions(width, height)
+        _check_image_memory(input_path, (width, height), bytes_per_pixel=4, operation="resize")
         with Image.open(input_path) as source:
             source.load()
             output_format = _format_from_path(output_path, source.format)
@@ -83,6 +88,7 @@ class ImageProcessor:
             result = _prepare_for_format(result, output_format)
             return self._save_new(result, output_path, output_format)
 
+    @translate_memory_errors("convert")
     def convert(
         self,
         input_path: str | PathLike[str],
@@ -95,11 +101,13 @@ class ImageProcessor:
             raise ValueError(
                 f"Output path format {path_format!r} does not match requested format {normalized_format!r}"
             )
+        _check_image_memory(input_path, None, bytes_per_pixel=4, operation="convert")
         with Image.open(input_path) as source:
             source.load()
             result = _prepare_for_format(source, normalized_format)
             return self._save_new(result, output_path, normalized_format)
 
+    @translate_memory_errors("palette conversion")
     def quantize(
         self,
         input_path: str | PathLike[str],
@@ -109,6 +117,7 @@ class ImageProcessor:
         if isinstance(colors, bool) or not isinstance(colors, int) or not 2 <= colors <= 256:
             raise ValueError("colors must be an integer between 2 and 256")
 
+        _check_image_memory(input_path, None, bytes_per_pixel=8, operation="palette conversion")
         with Image.open(input_path) as source:
             source.load()
             output_format = _format_from_path(output_path, "PNG")
@@ -122,6 +131,7 @@ class ImageProcessor:
             result = _prepare_for_format(quantized, output_format)
             return self._save_new(result, output_path, output_format)
 
+    @translate_memory_errors("compression")
     def compress(
         self,
         input_path: str | PathLike[str],
@@ -136,6 +146,7 @@ class ImageProcessor:
             raise ValueError("Compression supports PNG, JPEG and WEBP output")
 
         original_size = Path(input_path).stat().st_size
+        _check_image_memory(input_path, None, bytes_per_pixel=8, operation="compression")
         with Image.open(input_path) as source:
             source.load()
             prepared = _prepare_for_format(source, output_format)
@@ -218,12 +229,11 @@ def _prepare_for_format(image: Image.Image, output_format: str) -> Image.Image:
     return image
 
 
-def _compression_candidates(image: Image.Image, output_format: str) -> list[bytes]:
-    candidates: list[bytes] = []
+def _compression_candidates(image: Image.Image, output_format: str) -> Iterator[bytes]:
     if output_format == "PNG":
         buffer = BytesIO()
         image.save(buffer, format="PNG", optimize=True)
-        candidates.append(buffer.getvalue())
+        yield buffer.getvalue()
         colors = (256, 128, 64, 32, 16, 8, 4, 2)
         for count in colors:
             if image.mode in {"RGBA", "LA"} or "A" in image.getbands():
@@ -236,8 +246,8 @@ def _compression_candidates(image: Image.Image, output_format: str) -> list[byte
                 )
             buffer = BytesIO()
             reduced.save(buffer, format="PNG", optimize=True)
-            candidates.append(buffer.getvalue())
-        return candidates
+            yield buffer.getvalue()
+        return
 
     qualities = range(100, 19, -5)
     for quality in qualities:
@@ -248,5 +258,19 @@ def _compression_candidates(image: Image.Image, output_format: str) -> list[byte
             image.convert("RGB").save(buffer, format="JPEG", **options)
         else:
             image.save(buffer, format="WEBP", **options)
-        candidates.append(buffer.getvalue())
-    return candidates
+        yield buffer.getvalue()
+
+
+def _check_image_memory(
+    input_path: str | PathLike[str],
+    output_size: tuple[int, int] | None,
+    *,
+    bytes_per_pixel: int,
+    operation: str,
+) -> None:
+    """Compare a minimum decoded working-set estimate with live memory headroom."""
+    with Image.open(input_path) as source:
+        source_pixels = source.width * source.height
+    target_pixels = source_pixels if output_size is None else output_size[0] * output_size[1]
+    required = (source_pixels + target_pixels) * bytes_per_pixel
+    ensure_available_memory(required, operation)

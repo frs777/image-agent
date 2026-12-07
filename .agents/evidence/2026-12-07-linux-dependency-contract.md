@@ -39,3 +39,10 @@ Target: Linux, Python 3.14.10.
 ## Authorization boundary and remaining proof
 
 No package, venv, model, driver or system dependency was installed or removed. No package upgrade was run. The actual clean-venv `pip install` flow has therefore **not** been executed; it remains pending separate approval for package installation. The wheel build and metadata validation prove the declared dependency contract, not a clean-environment installation.
+
+
+## Revision-2 revalidation
+
+- Rebuilt the wheel after F-005 changes with `python3 -B -m build --wheel --no-isolation --outdir /tmp/image-agent-dist-acceptance-20261207-f005-final3` — **success**.
+- Inspected the new wheel metadata: `Requires-Python: <3.15,>=3.14` and base dependency `Requires-Dist: Pillow==13.0.0` remain correct.
+- No installation or build isolation was used.

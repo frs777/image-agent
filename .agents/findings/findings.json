@@ -113,25 +113,50 @@
       "title": "Chat-capable Lemonade models are not all semantically qualified as Image Agent interpreters"
     },
     {
-      "cause": "No shared maximum-dimension/pixel-count policy exists across the CLI intent contract, Pillow processing and Real-ESRGAN adapter.",
+      "cause": "The application had no unified model-capability contract or live resource preflight. Metadata-only inspection decoded all pixels, and Pillow's built-in fixed decompression-bomb threshold was not aligned with the owner's requirement to support very large images on capable hardware.",
       "evidence": [
-        ".agents/evidence/2026-12-07-quality-security-audit.md"
+        ".agents/evidence/2026-12-07-f005-dynamic-resource-policy.md",
+        "docs/image-size-resource-policy.md",
+        "docs/acceptance-scope-linux.md",
+        "src/image_agent/resources.py",
+        "src/image_agent/adapters/generation.py",
+        "src/image_agent/adapters/common.py",
+        "src/image_agent/adapters/upscale.py",
+        "src/image_agent/adapters/realesrgan_v3.py",
+        "src/image_agent/image_ops.py",
+        "tests/unit/test_resources.py",
+        "tests/unit/test_generation_adapter.py",
+        "tests/unit/test_image_ops.py",
+        "tests/unit/test_realesrgan_v3.py"
       ],
       "id": "F-005",
-      "impact": "Very large requested output dimensions or input images can allocate excessive memory during generation normalization, inspection, conversion/compression or local Real-ESRGAN inference, potentially causing high swap use or process termination.",
-      "observation": "ImageIntent and image_ops._validate_dimensions validate positive integers but do not cap width, height or total pixels. GenerationAdapter resizes to any explicit dimensions. ImageInspector.inspect calls image.load() even for metadata-only inspection, and local processing/upscale paths decode full images. The application does not define a consistent pixel budget or convert Pillow's decompression-bomb warning into an application-level hard failure.",
+      "impact": "Large requested outputs or source images could exhaust host/container/GPU memory during generation normalization, inspection, conversion/compression, Lemonade upscale input preparation or local Real-ESRGAN inference.",
+      "observation": "Owner approved R-008: no fixed application-wide width, height or pixel-count limit. Current Lemonade SD-Turbo and SDXL models expose soft_pixel_cap metadata, not explicit hard image constraints. The application now enforces only explicit model image_constraints, warns on soft caps without blocking, checks live host/container memory and CUDA memory for local processing, avoids full pixel decoding for metadata inspection, and reports allocation failures without silently resizing.",
       "priority": "medium",
       "project_os_finding_proof": {
-        "capture_input_sha256": "sha256:67e15cea2909481b4c236816b036bd840ac19c76359b2bc93977681ff3b2a717",
+        "capture_input_sha256": "sha256:c4f4d383d1dcdd47dac95ab7948c38fed18eb3b333461a59290b4ca7a5528b9e",
         "evidence_sha256": {
-          ".agents/evidence/2026-12-07-quality-security-audit.md": "sha256:137f61931377b54bcb892b4fe8712c1f67f7c2cd10824c338169114d36469171"
+          ".agents/evidence/2026-12-07-f005-dynamic-resource-policy.md": "sha256:b463283a6d6740266f9b88be3589f5d0089e25ca313e1214a0a4b79d6401c74a",
+          "docs/acceptance-scope-linux.md": "sha256:280d693547347412ddde3725a20eb0c44f943dbc9bcd29f9d5e4965f9a905242",
+          "docs/image-size-resource-policy.md": "sha256:72abfebdeda1ac7e8b05d83cce8ba9c15de5e89dd775b0bbd6c6755bef06cf9b",
+          "src/image_agent/adapters/common.py": "sha256:d65938c22038adc56e6c52d7945a19b2c57e19881f85abcc7359cd560c317079",
+          "src/image_agent/adapters/generation.py": "sha256:027795dd0684e97b7ac94678af1a680fb0ac97f879c30129c5b41400e2a7303d",
+          "src/image_agent/adapters/realesrgan_v3.py": "sha256:56e501a39fdc1160202080ac7037492b0db65056e895f954651355546a5f8db7",
+          "src/image_agent/adapters/upscale.py": "sha256:8a7220656fc0187e2f16f16eb64ae3996c20a463c4d560c37bf6bdb9441ed8db",
+          "src/image_agent/image_ops.py": "sha256:39b48ce2638d22304c12febcc8788a8a56f8c796a8c7cf4ef3951bd767f62f6f",
+          "src/image_agent/resources.py": "sha256:1368b27689e2595de12db765780c48dce14a7f937074d03aa7634f19dc5af8b0",
+          "tests/unit/test_generation_adapter.py": "sha256:79849b10f5593af58250609317cbc18deeb0bc12a73434c17dad9e5bbccd4aa4",
+          "tests/unit/test_image_ops.py": "sha256:71f078360cac9d8f19f237b82c4611e08915a09427b67fdb7d83c2d3f2c3c7d7",
+          "tests/unit/test_realesrgan_v3.py": "sha256:f0afa7c41944b9cd796a5ff59ef4d7e6ebd533f8ecc3460b0fae356a9e93a2da",
+          "tests/unit/test_resources.py": "sha256:0445dd8037f77211cdc7e8e57fe4037013dd1430e32252e6567ed14634f2933a"
         },
         "owner": "engineering-project-os",
         "schema_version": 1
       },
-      "required_check": "Owner must choose the supported maximum width, height and total pixel count (or an explicit configurable policy). Enforce it consistently before decoding/resizing/upscaling; make metadata-only inspect avoid unnecessary full decode where safe; add boundary and decompression-bomb regression tests.",
-      "status": "confirmed",
-      "title": "Image dimensions and decoded pixel counts have no application-level upper bound"
+      "required_check": "No fixed application-wide maximum width, height or total pixel count. Enforce only explicit hard model/backend constraints. Treat soft_pixel_cap as advisory and warn without clamping. Check current host/container memory before local pixel decoding and CUDA memory for Real-ESRGAN. Metadata inspection must avoid full pixel decode. Report resource exhaustion without silently reducing requested dimensions. Add boundary, metadata, resource and decoder-safety regression tests.",
+      "resolution": "Implemented owner-approved dynamic resource policy. Added Linux MemAvailable and cgroup v1/v2 headroom detection, minimum working-set checks, CUDA free-memory checks for Real-ESRGAN, actionable Python/PyTorch memory errors, metadata-only inspection, and sequential compression candidate processing. Pillow's fixed MAX_IMAGE_PIXELS threshold is disabled in favor of dynamic resource checks before decoding. Generation enforces only explicit model hard constraints; soft_pixel_cap emits a UserWarning and does not reject or clamp. Verification: 334 passed, 14 opt-in live tests skipped; Ruff and production security rules passed; Project OS helper tests 12 passed; wheel build and metadata validation passed. No extreme-resolution live generation was claimed. See .agents/evidence/2026-12-07-f005-dynamic-resource-policy.md.",
+      "status": "verified",
+      "title": "Image processing had no shared dynamic resource policy"
     }
   ],
   "next_id": 6,

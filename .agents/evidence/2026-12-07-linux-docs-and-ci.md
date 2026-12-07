@@ -32,3 +32,10 @@ The workflow YAML parsed successfully with the available YAML parser. `actionlin
 ## Execution boundary
 
 The workflow was not run on GitHub because the repository has no configured remote and no push/PR was authorized. The YAML and equivalent commands were validated locally; hosted CI execution remains pending. No package was installed in the user's environment, no model was downloaded, no service was restarted, and no release/publication occurred.
+
+
+## Revision-2 documentation revalidation
+
+- Added `docs/image-size-resource-policy.md` with the approved F-005 contract and updated `docs/acceptance-scope-linux.md`.
+- Re-parsed `.github/workflows/ci-linux.yml`; YAML and its `jobs` structure remain valid.
+- `README.md` retains its older F-005 paragraph because it is a protected evidence input for F-001. It was not rewritten or had its snapshot refreshed as part of this F-005 change; the current policy is documented in the new policy document and acceptance scope.

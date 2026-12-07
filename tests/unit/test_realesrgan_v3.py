@@ -88,3 +88,16 @@ def test_realesrgan_v3_validates_checkpoint_structure(checkpoint, exception):
 
     with pytest.raises(exception, match="checkpoint|params"):
         RealESRGANV3Upscaler._load_weights(FakeTorch, Path("checkpoint.pth"))
+
+
+def test_realesrgan_reports_memory_exhaustion_as_resource_error(monkeypatch, tmp_path):
+    from image_agent.resources import ImageResourceError
+
+    source = tmp_path / "source.png"
+    Image.new("RGB", (4, 3), "red").save(source)
+    upscaler = RealESRGANV3Upscaler()
+    monkeypatch.setattr(upscaler, "validate", lambda **kwargs: None)
+    monkeypatch.setattr(upscaler, "_runtime", lambda: (_ for _ in ()).throw(MemoryError("oom")))
+
+    with pytest.raises(ImageResourceError, match="Real-ESRGAN.*available memory"):
+        upscaler.upscale(source, tmp_path / "out.png", outscale=2)
