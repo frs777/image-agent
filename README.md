@@ -107,6 +107,10 @@ PYTHONPATH=src python3 -m image_agent "Wygeneruj ikonę niebieskiego ptaka" --mo
 PYTHONPATH=src python3 -m image_agent "Różowy pies" -m SDXL-Turbo -W 1024 -H 1024 -n 30 -c 7.5 -f webp -r 3x -dn 0.7
 # Samodzielny upscale istniejącego pliku:
 PYTHONPATH=src python3 -m image_agent -r 2x
+# Własna skala AI upscale:
+PYTHONPATH=src python3 -m image_agent -r 5.5x
+# 0x jawnie wyłącza AI upscale:
+PYTHONPATH=src python3 -m image_agent -r 0x
 PYTHONPATH=src python3 -m image_agent "Wygeneruj plakat retro" --json
 # Tymczasowy wybór obecnie zakwalifikowanego LLM interpretera:
 PYTHONPATH=src python3 -m image_agent "Wygeneruj różowego psa" --llm Qwen2.5-1.5B-Instruct-GGUF-Q6_K --dry-run
@@ -130,9 +134,9 @@ image-agent "Różowy pies" -m MODEL -n 30 -s 123 -W 1024 -H 1024 -c 7.5 -f webp
 
 - `-W` jest aliasem szerokości generowania; `-w` i `--width` pozostają obsługiwane. `-H` oznacza wysokość.
 - `-f FORMAT` ustawia format końcowego pliku. Dostępność formatów jest wykrywana z encoderów bieżącej instalacji Pillow; aliasy `jpg` i `jpe` są normalizowane do JPEG.
-- `-r PRESET` wykonuje lokalny AI upscale po generowaniu albo na wskazanym pliku. Presety: `2x`, `3x`, `4x`, `8x`, `16x`.
-- Backend korzysta z `realesr-general-x4v3`: pojedynczy przebieg z `outscale` 2/3/4; `8x` to przebiegi 4x i 2x, a `16x` to dwa przebiegi 4x. Dla 2x/3x/8x końcowy rozmiar jest dopasowywany filtrem Lanczos4 po rekonstrukcji modelu x4, zgodnie z mechanizmem Python upstream.
-- `-r` bez wartości otwiera wybór: dokładne wymiary (domyślnie 512x512) albo preset AI upscale. `-f` bez wartości pokazuje formaty obsługiwane przez Pillow. `-dn`/`--denoise-strength` przyjmuje wartości 0–1; domyślna wartość to 0.5.
+- `-r PRESET` wykonuje lokalny AI upscale po generowaniu albo na wskazanym pliku. Obsługiwane są presety `2x`, `3x`, `4x`, `8x`, `16x` oraz własny mnożnik większy od `1x` (np. `5x`, `5.5x`, `12x`). `-r 0x` jawnie wyłącza powiększanie.
+- Backend korzysta z `realesr-general-x4v3`, który wykonuje rekonstrukcję x4, a następnie dopasowuje rozmiar przebiegu do skali 1–4 filtrem Lanczos4. Większe mnożniki są rozkładane na kolejne przebiegi maksymalnie 4x; np. `5.5x` to przebiegi `4x` i `1.375x`, `8x` to `4x` i `2x`, a `16x` to dwa przebiegi `4x`. Nie ma globalnego limitu mnożnika; rzeczywiste ograniczenia wynikają z dostępnych zasobów i kontroli pamięci.
+- `-r` bez wartości otwiera wybór: domyślnie `0x` (bez AI upscale), dokładne wymiary, `2x`, `3x`, `4x`, `8x`, `16x` albo własny mnożnik. Pusta odpowiedź wybiera `0x`. `-f` bez wartości pokazuje formaty obsługiwane przez Pillow. `-dn`/`--denoise-strength` przyjmuje wartości 0–1; domyślna wartość to 0.5.
 - Bez promptu `-r`, `-f` lub obie flagi uruchamiają kreator pliku źródłowego. Przy połączeniu `-r -f` ścieżka źródłowa jest pytana tylko raz.
 - Z promptem wynik generowania jest źródłem dla dalszego przetwarzania; program nie pyta wtedy o ścieżkę wejściową.
 - Przed operacją łączoną CLI wykonuje podgląd dry-run i wymaga jawnego potwierdzenia. `--dry-run` wyświetla plan bez generowania, upscalingu ani zapisu.

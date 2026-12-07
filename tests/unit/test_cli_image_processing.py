@@ -14,7 +14,9 @@ from image_agent.image_ops import available_output_formats
         ("16x", [4, 4]),
     ],
 )
-def test_upscale_preset_plan_uses_supported_realesrgan_v3_scales(preset, inference_scales):
+def test_upscale_preset_plan_uses_supported_realesrgan_v3_scales(
+    preset, inference_scales
+):
     assert upscale_preset_plan(preset) == {
         "preset": preset,
         "inference_scales": inference_scales,
@@ -22,10 +24,27 @@ def test_upscale_preset_plan_uses_supported_realesrgan_v3_scales(preset, inferen
 
 
 def test_cli_accepts_combined_generation_processing_flags():
-    args = build_parser().parse_args([
-        "Różowy pies", "-m", "MODEL", "-n", "30", "-s", "123",
-        "-W", "1024", "-H", "1024", "-c", "7.5", "-f", "webp", "-r", "4x",
-    ])
+    args = build_parser().parse_args(
+        [
+            "Różowy pies",
+            "-m",
+            "MODEL",
+            "-n",
+            "30",
+            "-s",
+            "123",
+            "-W",
+            "1024",
+            "-H",
+            "1024",
+            "-c",
+            "7.5",
+            "-f",
+            "webp",
+            "-r",
+            "4x",
+        ]
+    )
 
     assert args.text == "Różowy pies"
     assert args.width == 1024
@@ -63,7 +82,9 @@ def test_available_output_formats_are_actual_pillow_encoders():
     assert formats == tuple(sorted(set(formats)))
 
 
-def test_cli_generation_flags_preview_confirm_then_postprocess(monkeypatch, capsys, tmp_path):
+def test_cli_generation_flags_preview_confirm_then_postprocess(
+    monkeypatch, capsys, tmp_path
+):
     from image_agent.application import ImageTaskResult
 
     class ProcessingApplication:
@@ -79,16 +100,20 @@ def test_cli_generation_flags_preview_confirm_then_postprocess(monkeypatch, caps
         def run(self, request, dry_run=False, *, overrides=None):
             self.run_calls.append((request, dry_run, overrides))
             return ImageTaskResult(
-                operation="generate", status="dry_run" if dry_run else "completed",
-                adapter_id="lemonade.generate", model_id="SDXL-Turbo",
+                operation="generate",
+                status="dry_run" if dry_run else "completed",
+                adapter_id="lemonade.generate",
+                model_id="SDXL-Turbo",
                 output_path=str(tmp_path / "generated.png"),
             )
 
         def process_file(self, input_path, **kwargs):
             self.processing_calls.append((input_path, kwargs))
             return ImageTaskResult(
-                operation="postprocess", status="completed",
-                adapter_id="local.postprocess", model_id="RealESRGAN-x4plus",
+                operation="postprocess",
+                status="completed",
+                adapter_id="local.postprocess",
+                model_id="RealESRGAN-x4plus",
                 output_path=str(tmp_path / "final.webp"),
             )
 
@@ -97,31 +122,77 @@ def test_cli_generation_flags_preview_confirm_then_postprocess(monkeypatch, caps
     monkeypatch.setattr("sys.stdin", type("TTY", (), {"isatty": lambda self: True})())
     monkeypatch.setattr("builtins.input", lambda _prompt: "t")
 
-    code = main(["Różowy pies", "-m", "SDXL-Turbo", "-n", "30", "-s", "123",
-                 "-W", "1024", "-H", "1024", "-c", "7.5", "-f", "webp", "-r", "4x",
-                 "-dn", "0.7", "--lang", "PL"])
+    code = main(
+        [
+            "Różowy pies",
+            "-m",
+            "SDXL-Turbo",
+            "-n",
+            "30",
+            "-s",
+            "123",
+            "-W",
+            "1024",
+            "-H",
+            "1024",
+            "-c",
+            "7.5",
+            "-f",
+            "webp",
+            "-r",
+            "4x",
+            "-dn",
+            "0.7",
+            "--lang",
+            "PL",
+        ]
+    )
 
     assert code == 0
     assert app.run_calls == [
-        ("Różowy pies", True, {
-            "model_id": "SDXL-Turbo", "width": 1024, "height": 1024,
-            "steps": 30, "cfg_scale": 7.5, "seed": 123,
-        }),
-        ("Różowy pies", False, {
-            "model_id": "SDXL-Turbo", "width": 1024, "height": 1024,
-            "steps": 30, "cfg_scale": 7.5, "seed": 123,
-        }),
+        (
+            "Różowy pies",
+            True,
+            {
+                "model_id": "SDXL-Turbo",
+                "width": 1024,
+                "height": 1024,
+                "steps": 30,
+                "cfg_scale": 7.5,
+                "seed": 123,
+            },
+        ),
+        (
+            "Różowy pies",
+            False,
+            {
+                "model_id": "SDXL-Turbo",
+                "width": 1024,
+                "height": 1024,
+                "steps": 30,
+                "cfg_scale": 7.5,
+                "seed": 123,
+            },
+        ),
     ]
-    assert app.validation_calls == [{
-        "resize_preset": "4x", "output_format": "WEBP", "denoise_strength": 0.7,
-    }]
-    assert app.processing_calls == [(
-        str(tmp_path / "generated.png"),
+    assert app.validation_calls == [
         {
-            "resize_preset": "4x", "resize_dimensions": None, "output_format": "WEBP",
+            "resize_preset": "4x",
+            "output_format": "WEBP",
             "denoise_strength": 0.7,
-        },
-    )]
+        }
+    ]
+    assert app.processing_calls == [
+        (
+            str(tmp_path / "generated.png"),
+            {
+                "resize_preset": "4x",
+                "resize_dimensions": None,
+                "output_format": "WEBP",
+                "denoise_strength": 0.7,
+            },
+        )
+    ]
     assert "Podgląd generowania i przetwarzania" in capsys.readouterr().out
 
 
@@ -140,8 +211,11 @@ def test_cli_generation_processing_dry_run_does_not_execute_generation_or_proces
         def run(self, request, dry_run=False, *, overrides=None):
             self.calls.append((request, dry_run, overrides))
             return ImageTaskResult(
-                operation="generate", status="dry_run", adapter_id="lemonade.generate",
-                model_id="SDXL-Turbo", output_path=str(tmp_path / "generated.png"),
+                operation="generate",
+                status="dry_run",
+                adapter_id="lemonade.generate",
+                model_id="SDXL-Turbo",
+                output_path=str(tmp_path / "generated.png"),
             )
 
         def process_file(self, *args, **kwargs):
@@ -157,7 +231,6 @@ def test_cli_generation_processing_dry_run_does_not_execute_generation_or_proces
     assert "inference_scales" in capsys.readouterr().out
 
 
-
 def test_standalone_resize_and_format_wizard_asks_source_only_once(monkeypatch, capsys):
     from image_agent.application import ImageTaskResult
 
@@ -170,13 +243,16 @@ def test_standalone_resize_and_format_wizard_asks_source_only_once(monkeypatch, 
             return ImageTaskResult(
                 operation="postprocess",
                 status="dry_run" if kwargs.get("dry_run") else "completed",
-                adapter_id="local.postprocess", model_id="RealESRGAN-x4plus",
+                adapter_id="local.postprocess",
+                model_id="RealESRGAN-x4plus",
                 output_path="/tmp/source-2x.webp",
             )
 
     app = FileApplication()
     monkeypatch.setattr("image_agent.cli.ImageApplication", lambda: app)
-    monkeypatch.setattr("image_agent.cli.available_output_formats", lambda: ("PNG", "JPEG", "WEBP"))
+    monkeypatch.setattr(
+        "image_agent.cli.available_output_formats", lambda: ("PNG", "JPEG", "WEBP")
+    )
     monkeypatch.setattr("sys.stdin", type("TTY", (), {"isatty": lambda self: True})())
     answers = iter(["/tmp/source.png", "2", "3", "t"])
     prompts = []
@@ -192,13 +268,76 @@ def test_standalone_resize_and_format_wizard_asks_source_only_once(monkeypatch, 
     assert code == 0
     assert sum("Plik źródłowy" in prompt for prompt in prompts) == 1
     assert app.calls == [
-        ("/tmp/source.png", {
-            "resize_preset": "2x", "resize_dimensions": None,
-            "output_format": "WEBP", "denoise_strength": 0.5, "dry_run": True,
-        }),
-        ("/tmp/source.png", {
-            "resize_preset": "2x", "resize_dimensions": None,
-            "output_format": "WEBP", "denoise_strength": 0.5,
-        }),
+        (
+            "/tmp/source.png",
+            {
+                "resize_preset": "2x",
+                "resize_dimensions": None,
+                "output_format": "WEBP",
+                "denoise_strength": 0.5,
+                "dry_run": True,
+            },
+        ),
+        (
+            "/tmp/source.png",
+            {
+                "resize_preset": "2x",
+                "resize_dimensions": None,
+                "output_format": "WEBP",
+                "denoise_strength": 0.5,
+            },
+        ),
     ]
     assert "Podgląd operacji" in capsys.readouterr().out
+
+
+def test_upscale_preset_plan_supports_custom_integer_and_fractional_factors():
+    assert upscale_preset_plan("5x") == {
+        "preset": "5x",
+        "inference_scales": [4, 1.25],
+    }
+    assert upscale_preset_plan("6x") == {
+        "preset": "6x",
+        "inference_scales": [4, 1.5],
+    }
+    assert upscale_preset_plan("2.5x") == {
+        "preset": "2.5x",
+        "inference_scales": [2.5],
+    }
+    assert upscale_preset_plan("5,5x") == {
+        "preset": "5.5x",
+        "inference_scales": [4, 1.375],
+    }
+
+
+def test_upscale_preset_plan_rejects_non_upscale_and_invalid_custom_factors():
+    for value in ("0.5x", "1x", "abcx", "infx", "-2x"):
+        with pytest.raises(ValueError):
+            upscale_preset_plan(value)
+
+
+def test_interactive_upscale_defaults_to_no_upscaling(monkeypatch, capsys):
+    from image_agent.cli import _choose_resize_preset
+
+    monkeypatch.setattr("builtins.input", lambda _prompt: "")
+    assert _choose_resize_preset("__interactive__", "PL") == (None, None)
+    output = capsys.readouterr().out
+    assert "0x" in output
+    assert "4x" in output
+    assert "8x" in output
+    assert "16x" in output
+    assert "włas" in output.casefold()
+
+
+def test_interactive_upscale_accepts_custom_factor(monkeypatch):
+    from image_agent.cli import _choose_resize_preset
+
+    answers = iter(["7", "5.5x"])
+    monkeypatch.setattr("builtins.input", lambda _prompt: next(answers))
+    assert _choose_resize_preset("__interactive__", "PL") == ("5.5x", None)
+
+
+def test_explicit_zero_x_means_no_upscaling():
+    from image_agent.cli import _choose_resize_preset
+
+    assert _choose_resize_preset("0x", "PL") == (None, None)

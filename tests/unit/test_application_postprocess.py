@@ -98,9 +98,7 @@ def test_process_file_exact_dimensions_uses_512_defaults_when_requested(tmp_path
     Image.new("RGB", (16, 12), "green").save(source)
     app, upscaler = make_app(tmp_path)
 
-    preview = app.process_file(
-        str(source), resize_dimensions=(512, 512), dry_run=True
-    )
+    preview = app.process_file(str(source), resize_dimensions=(512, 512), dry_run=True)
 
     assert preview.status == "dry_run"
     assert not Path(preview.output_path).exists()
@@ -121,9 +119,7 @@ def test_process_file_dry_run_reports_local_model_without_loading_it(tmp_path):
     assert result.status == "dry_run"
     assert result.model_id == "realesr-general-x4v3"
     assert result.adapter_id == "local.realesrgan_v3"
-    assert result.details["upscale_plan"] == {
-        "preset": "3x", "inference_scales": [3]
-    }
+    assert result.details["upscale_plan"] == {"preset": "3x", "inference_scales": [3]}
     assert upscaler.calls == []
 
 
@@ -133,10 +129,15 @@ def test_default_application_uses_the_downloaded_real_esrgan_v3_weights(tmp_path
     upscaler = RealESRGANV3Upscaler()
     if not upscaler.model_path.is_file() or not upscaler.wdn_model_path.is_file():
         import pytest
+
         pytest.skip("Real-ESRGAN v3 checkpoints are not present")
     import pytest
+
     for module in ("torch", "numpy", "cv2"):
-        pytest.importorskip(module, reason="install the optional realesrgan extra for checkpoint inference")
+        pytest.importorskip(
+            module,
+            reason="install the optional realesrgan extra for checkpoint inference",
+        )
 
     source = tmp_path / "source.png"
     Image.new("RGB", (8, 6), (30, 90, 150)).save(source)
@@ -149,3 +150,42 @@ def test_default_application_uses_the_downloaded_real_esrgan_v3_weights(tmp_path
     assert result.adapter_id == "local.realesrgan_v3"
     with Image.open(result.output_path) as output:
         assert output.size == (24, 18)
+
+
+def test_process_file_custom_5_5x_runs_x4_then_fractional_pass(tmp_path):
+    source = tmp_path / "source.png"
+    Image.new("RGB", (8, 6), "purple").save(source)
+    app, upscaler = make_app(tmp_path)
+
+    result = app.process_file(str(source), resize_preset="5.5x")
+
+    with Image.open(result.output_path) as output:
+        assert output.size == (44, 33)
+    assert upscaler.calls == [(4, 0.5), (1.375, 0.5)]
+    assert result.details["upscale_passes"] == 2
+
+
+def test_default_application_runs_custom_5_5x_with_real_realesrgan_weights(tmp_path):
+    import pytest
+
+    from image_agent.adapters.realesrgan_v3 import RealESRGANV3Upscaler
+
+    upscaler = RealESRGANV3Upscaler()
+    if not upscaler.model_path.is_file() or not upscaler.wdn_model_path.is_file():
+        pytest.skip("Real-ESRGAN v3 checkpoints are not present")
+    for module in ("torch", "numpy", "cv2"):
+        pytest.importorskip(
+            module,
+            reason="install the optional realesrgan extra for checkpoint inference",
+        )
+
+    source = tmp_path / "source-custom.png"
+    Image.new("RGB", (8, 6), (30, 90, 150)).save(source)
+    app = ImageApplication(config=AppConfig(output_dir=str(tmp_path / "out")))
+
+    result = app.process_file(str(source), resize_preset="5.5x")
+
+    assert result.status == "completed"
+    assert result.details["width"] == 44
+    assert result.details["height"] == 33
+    assert result.details["upscale_passes"] == 2

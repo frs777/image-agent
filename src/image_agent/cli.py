@@ -68,15 +68,26 @@ def build_parser(lang: str = DEFAULT_LANG) -> argparse.ArgumentParser:
         "-n", "--steps", type=_positive_int, help=t("cli.help.steps", lang)
     )
     parser.add_argument(
-        "-f", "--format", dest="output_format", nargs="?", const="__interactive__",
+        "-f",
+        "--format",
+        dest="output_format",
+        nargs="?",
+        const="__interactive__",
         help=t("cli.help.format", lang),
     )
     parser.add_argument(
-        "-r", "--resize", dest="resize_preset", nargs="?", const="__interactive__",
+        "-r",
+        "--resize",
+        dest="resize_preset",
+        nargs="?",
+        const="__interactive__",
         help=t("cli.help.resize", lang),
     )
     parser.add_argument(
-        "-dn", "--denoise-strength", type=float, dest="denoise_strength",
+        "-dn",
+        "--denoise-strength",
+        type=float,
+        dest="denoise_strength",
         help=t("cli.help.denoise_strength", lang),
     )
     parser.add_argument(
@@ -116,14 +127,22 @@ def _choose_output_format(value: str | None, lang: str) -> str | None:
         return None
     if value == "__interactive__":
         formats = available_output_formats()
-        print("Dostępne formaty wyjściowe:" if lang == "PL" else "Available output formats:")
+        print(
+            "Dostępne formaty wyjściowe:"
+            if lang == "PL"
+            else "Available output formats:"
+        )
         for index, name in enumerate(formats, start=1):
             print(f"  {index}. {name}")
         answer = input("Format [numer]: ").strip()
         try:
             value = formats[int(answer) - 1]
         except (ValueError, IndexError) as exc:
-            raise ValueError("Nieprawidłowy wybór formatu" if lang == "PL" else "Invalid format choice") from exc
+            raise ValueError(
+                "Nieprawidłowy wybór formatu"
+                if lang == "PL"
+                else "Invalid format choice"
+            ) from exc
     normalized = value.strip().upper()
     if normalized in {"JPG", "JPE"}:
         normalized = "JPEG"
@@ -132,27 +151,69 @@ def _choose_output_format(value: str | None, lang: str) -> str | None:
     return normalized
 
 
-def _choose_resize_preset(value: str | None, lang: str) -> tuple[str | None, tuple[int, int] | None]:
+def _choose_resize_preset(
+    value: str | None, lang: str
+) -> tuple[str | None, tuple[int, int] | None]:
     if value is None:
         return None, None
     if value != "__interactive__":
-        upscale_preset_plan(value)
-        return value.casefold(), None
-    print("Skalowanie:")
-    print("  1. Dokładne wymiary (domyślnie 512x512)")
-    print("  2. AI upscale 2x")
-    print("  3. AI upscale 3x")
-    print("  4. AI upscale 4x")
-    print("  5. AI upscale 8x")
-    print("  6. AI upscale 16x")
-    answer = input("Wybór [1]: ").strip() or "1"
+        normalized = value.strip().casefold()
+        if normalized in {"0", "0x"}:
+            return None, None
+        plan = upscale_preset_plan(normalized)
+        return str(plan["preset"]), None
+
+    if lang == "EN":
+        print("Image scaling:")
+        print("  0. No AI upscaling (0x) — default")
+        print("  1. Exact dimensions")
+        print("  2. AI upscale 2x")
+        print("  3. AI upscale 3x")
+        print("  4. AI upscale 4x")
+        print("  5. AI upscale 8x")
+        print("  6. AI upscale 16x")
+        print("  7. Custom factor")
+        answer = input("Choice [0]: ").strip() or "0"
+    else:
+        print("Skalowanie:")
+        print("  0. Bez powiększania (0x) — domyślnie")
+        print("  1. Dokładne wymiary (domyślnie 512x512)")
+        print("  2. AI upscale 2x")
+        print("  3. AI upscale 3x")
+        print("  4. AI upscale 4x")
+        print("  5. AI upscale 8x")
+        print("  6. AI upscale 16x")
+        print("  7. Własny mnożnik (np. 5x, 5.5x, 12x)")
+        answer = input("Wybór [0]: ").strip() or "0"
+
+    if answer == "0":
+        return None, None
     if answer == "1":
-        width = _positive_int(input("Szerokość [512]: ").strip() or "512")
-        height = _positive_int(input("Wysokość [512]: ").strip() or "512")
+        width = _positive_int(
+            input("Width [512]: " if lang == "EN" else "Szerokość [512]: ").strip()
+            or "512"
+        )
+        height = _positive_int(
+            input("Height [512]: " if lang == "EN" else "Wysokość [512]: ").strip()
+            or "512"
+        )
         return None, (width, height)
     choices = {"2": "2x", "3": "3x", "4": "4x", "5": "8x", "6": "16x"}
+    if answer == "7":
+        prompt = (
+            "Enter custom upscale factor (e.g. 5x or 5.5x): "
+            if lang == "EN"
+            else "Podaj własny mnożnik (np. 5x lub 5.5x): "
+        )
+        custom = input(prompt).strip()
+        plan = upscale_preset_plan(custom)
+        return str(plan["preset"]), None
     if answer not in choices:
-        raise ValueError("Nieprawidłowy wybór skalowania")
+        raise ValueError(
+            "Invalid scaling choice"
+            if lang == "EN"
+            else "Nieprawidłowy wybór skalowania"
+        )
     return choices[answer], None
 
 
@@ -165,25 +226,38 @@ def _interactive_file_wizard(
     preset, dimensions = _choose_resize_preset(resize_value, lang)
     output_format = _choose_output_format(format_value, lang)
     preview = app.process_file(
-        source, resize_preset=preset, resize_dimensions=dimensions,
-        output_format=output_format, denoise_strength=denoise_strength, dry_run=True,
+        source,
+        resize_preset=preset,
+        resize_dimensions=dimensions,
+        output_format=output_format,
+        denoise_strength=denoise_strength,
+        dry_run=True,
     )
     print("Podgląd operacji:")
     print(f"  Źródło: {source}")
-    print(f"  Skalowanie: {preset or (f'{dimensions[0]}x{dimensions[1]}' if dimensions else 'bez zmian')}")
+    print(
+        f"  Skalowanie: {preset or (f'{dimensions[0]}x{dimensions[1]}' if dimensions else 'bez zmian')}"
+    )
     if preset:
         print(f"  Siła odszumiania: {denoise_strength}")
     print(f"  Format: {output_format or 'bez zmian'}")
     print(f"  Wyjście: {preview.output_path}")
     if dry_run:
         return preview
-    answer = input("Czy potwierdzasz wykonanie z powyższymi parametrami? [t/N]: ").strip().casefold()
+    answer = (
+        input("Czy potwierdzasz wykonanie z powyższymi parametrami? [t/N]: ")
+        .strip()
+        .casefold()
+    )
     if answer not in {"t", "tak", "y", "yes"}:
         print("Anulowano.")
         return None
     return app.process_file(
-        source, resize_preset=preset, resize_dimensions=dimensions,
-        output_format=output_format, denoise_strength=denoise_strength,
+        source,
+        resize_preset=preset,
+        resize_dimensions=dimensions,
+        output_format=output_format,
+        denoise_strength=denoise_strength,
     )
 
 
@@ -198,7 +272,7 @@ def _prompt_language() -> str:
     print("  2. English")
     try:
         answer = input("Język / Language [1]: ").strip()
-    except (EOFError, KeyboardInterrupt):
+    except EOFError, KeyboardInterrupt:
         print()
         return DEFAULT_LANG
     if not answer or answer == "1":
@@ -264,7 +338,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"{t('error.prefix', lang)}{exc}", file=sys.stderr)
             return 2
         if not models:
-            print("Brak pobranych modeli oznaczonych jako chat." if lang == "PL" else "No downloaded chat-capable models found.")
+            print(
+                "Brak pobranych modeli oznaczonych jako chat."
+                if lang == "PL"
+                else "No downloaded chat-capable models found."
+            )
         else:
             for model in models:
                 print(model.id)
@@ -282,7 +360,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         try:
             if args.resize_preset is not None or args.output_format is not None:
                 result = _interactive_file_wizard(
-                    app, args.resize_preset, args.output_format, args.dry_run, lang,
+                    app,
+                    args.resize_preset,
+                    args.output_format,
+                    args.dry_run,
+                    lang,
                     args.denoise_strength if args.denoise_strength is not None else 0.5,
                 )
             else:
@@ -295,8 +377,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                         app = ImageApplication(
                             config=AppConfig.from_env(interpreter_model=selected_llm)
                         )
-                result = _interactive_generation_wizard(app, args.dry_run, overrides, lang)
-        except (EOFError, KeyboardInterrupt):
+                result = _interactive_generation_wizard(
+                    app, args.dry_run, overrides, lang
+                )
+        except EOFError, KeyboardInterrupt:
             print(f"\n{t('wizard.cancelled', lang)}")
             return 1
         except Exception as exc:  # noqa: BLE001 - wizard boundary returns concise user-facing errors.
@@ -307,8 +391,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         _print_human_result(result, lang)
         return 3 if result.status == "needs_selection" else 0
 
-    if request is None and (args.resize_preset is not None or args.output_format is not None) and not sys.stdin.isatty():
-        parser.error("Source-file processing without a prompt requires an interactive terminal")
+    if (
+        request is None
+        and (args.resize_preset is not None or args.output_format is not None)
+        and not sys.stdin.isatty()
+    ):
+        parser.error(
+            "Source-file processing without a prompt requires an interactive terminal"
+        )
     if request is None and args.json_output and sys.stdin.isatty():
         parser.error(t("error.json_requires_request", lang))
     if request is None:
@@ -319,10 +409,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not request or not request.strip():
         parser.error(t("error.empty_request", lang))
 
-    processing_requested = args.resize_preset is not None or args.output_format is not None
+    processing_requested = (
+        args.resize_preset is not None or args.output_format is not None
+    )
     if processing_requested:
         try:
-            resize_preset, resize_dimensions = _choose_resize_preset(args.resize_preset, lang)
+            resize_preset, resize_dimensions = _choose_resize_preset(
+                args.resize_preset, lang
+            )
             output_format = _choose_output_format(args.output_format, lang)
             denoise_strength = (
                 args.denoise_strength if args.denoise_strength is not None else 0.5
@@ -333,15 +427,24 @@ def main(argv: Sequence[str] | None = None) -> int:
                 denoise_strength=denoise_strength,
             )
             if args.json_output and not args.dry_run:
-                raise ValueError("--json with -r/-f is supported only together with --dry-run")
+                raise ValueError(
+                    "--json with -r/-f is supported only together with --dry-run"
+                )
             if not args.dry_run and not sys.stdin.isatty():
-                raise ValueError("Processing flags require an interactive confirmation; rerun with a terminal or use --dry-run")
+                raise ValueError(
+                    "Processing flags require an interactive confirmation; rerun with a terminal or use --dry-run"
+                )
             preview = _run_application(app, request, True, overrides)
             if preview.status == "needs_selection":
                 if not sys.stdin.isatty():
                     result = preview
                     if args.json_output:
-                        print(json.dumps(build_success_payload(result, args.request_id), ensure_ascii=False))
+                        print(
+                            json.dumps(
+                                build_success_payload(result, args.request_id),
+                                ensure_ascii=False,
+                            )
+                        )
                     else:
                         _print_human_result(result, lang)
                     return 3
@@ -360,7 +463,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                     "upscale_model_id": processing_plan["upscale_model_id"],
                     "denoise_strength": denoise_strength if resize_preset else None,
                 }
-                print(json.dumps(build_success_payload(payload, args.request_id), ensure_ascii=False))
+                print(
+                    json.dumps(
+                        build_success_payload(payload, args.request_id),
+                        ensure_ascii=False,
+                    )
+                )
             else:
                 print("Podgląd generowania i przetwarzania:")
                 _print_human_result(preview, lang)
@@ -374,22 +482,34 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(f"  Format wyjściowy: {output_format or 'format modelu'}")
             if args.dry_run:
                 return 3 if preview.status == "needs_selection" else 0
-            answer = input("Czy potwierdzasz wykonanie z powyższymi parametrami? [t/N]: ").strip().casefold()
+            answer = (
+                input("Czy potwierdzasz wykonanie z powyższymi parametrami? [t/N]: ")
+                .strip()
+                .casefold()
+            )
             if answer not in {"t", "tak", "y", "yes"}:
                 print("Anulowano.")
                 return 1
             result = _run_application(app, request, False, overrides)
             if result.status != "completed" or not result.output_path:
-                raise RuntimeError("Generation did not produce an output image; post-processing was not started")
+                raise RuntimeError(
+                    "Generation did not produce an output image; post-processing was not started"
+                )
             result = app.process_file(
-                result.output_path, resize_preset=resize_preset,
+                result.output_path,
+                resize_preset=resize_preset,
                 resize_dimensions=resize_dimensions,
                 output_format=output_format,
                 denoise_strength=denoise_strength,
             )
         except Exception as exc:  # noqa: BLE001 - top-level task boundary serializes every failure.
             if args.json_output:
-                print(json.dumps(build_error_payload(exc, args.request_id), ensure_ascii=False), file=sys.stderr)
+                print(
+                    json.dumps(
+                        build_error_payload(exc, args.request_id), ensure_ascii=False
+                    ),
+                    file=sys.stderr,
+                )
             else:
                 print(f"{t('error.prefix', lang)}{exc}", file=sys.stderr)
             return 2
@@ -408,7 +528,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         except Exception as exc:  # noqa: BLE001 - top-level task boundary serializes every failure.
             if args.json_output:
                 print(
-                    json.dumps(build_error_payload(exc, args.request_id), ensure_ascii=False),
+                    json.dumps(
+                        build_error_payload(exc, args.request_id), ensure_ascii=False
+                    ),
                     file=sys.stderr,
                 )
             else:
@@ -416,7 +538,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 2
 
     if args.json_output:
-        print(json.dumps(build_success_payload(result, args.request_id), ensure_ascii=False))
+        print(
+            json.dumps(
+                build_success_payload(result, args.request_id), ensure_ascii=False
+            )
+        )
     else:
         _print_human_result(result, lang)
     return 3 if result.status == "needs_selection" else 0
@@ -605,7 +731,7 @@ def _prompt_model_selection(
         print(f"  {index}. {model_id}")
     try:
         answer = input(t("model_selection.prompt", lang)).strip()
-    except (EOFError, KeyboardInterrupt):
+    except EOFError, KeyboardInterrupt:
         print()
         return None
     if answer in model_ids:
