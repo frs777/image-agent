@@ -7,10 +7,12 @@ from collections.abc import Sequence
 from typing import Any
 
 from .application import ImageApplication
+from .catalog import ModelCatalog, resolve_chat_model
 from .config import AppConfig
 from .delegation import build_error_payload, build_success_payload, validate_request_id
 from .image_ops import available_output_formats, upscale_preset_plan
 from .locales import DEFAULT_LANG, t
+from .models import ModelInfo
 
 
 def _positive_int(value: str) -> int:
@@ -284,6 +286,15 @@ def main(argv: Sequence[str] | None = None) -> int:
                     args.denoise_strength if args.denoise_strength is not None else 0.5,
                 )
             else:
+                if args.llm is None:
+                    configured_llm = AppConfig.from_env().interpreter_model
+                    selected_llm = _prompt_interpreter_model(
+                        app.interpreter_models(), configured_llm, lang
+                    )
+                    if selected_llm != configured_llm:
+                        app = ImageApplication(
+                            config=AppConfig.from_env(interpreter_model=selected_llm)
+                        )
                 result = _interactive_generation_wizard(app, args.dry_run, overrides, lang)
         except (EOFError, KeyboardInterrupt):
             print(f"\n{t('wizard.cancelled', lang)}")
@@ -415,6 +426,74 @@ def _run_application(app, request: str, dry_run: bool, overrides: dict):
     if overrides:
         return app.run(request, dry_run=dry_run, overrides=overrides)
     return app.run(request, dry_run=dry_run)
+
+
+def _prompt_interpreter_model(
+    models: Sequence[ModelInfo], configured_model: str, lang: str = DEFAULT_LANG
+) -> str:
+    if not models:
+        if lang == "PL":
+            raise RuntimeError(
+                "Brak pobranych modeli LLM z obsługą chat. "
+                "Lemonade nie udostępnia modelu do interpretacji poleceń."
+            )
+        raise RuntimeError(
+            "No downloaded chat-capable LLM models found. "
+            "Lemonade has no interpreter model available."
+        )
+
+    model_ids = [model.id for model in models]
+    try:
+        default_model = resolve_chat_model(
+            ModelCatalog(models=tuple(models)), configured_model
+        )
+    except ValueError:
+        default_model = model_ids[0]
+    default_index = model_ids.index(default_model) + 1
+
+    if lang == "PL":
+        print("Dostępne modele LLM do interpretacji (pobrane, z obsługą chat):")
+        for index, model_id in enumerate(model_ids, start=1):
+            marker = " (domyślny)" if model_id == default_model else ""
+            print(f"  {index}. {model_id}{marker}")
+        print(
+            "Uwaga: etykieta chat potwierdza obsługę API, "
+            "ale nie gwarantuje jakości interpretacji w Image Agent."
+        )
+        prompt = f"Wybierz model LLM [{default_index}]: "
+    else:
+        print("Available downloaded chat-capable LLM interpreters:")
+        for index, model_id in enumerate(model_ids, start=1):
+            marker = " (default)" if model_id == default_model else ""
+            print(f"  {index}. {model_id}{marker}")
+        print(
+            "Warning: the chat label confirms API support, "
+            "but does not guarantee Image Agent interpretation quality."
+        )
+        prompt = f"Choose LLM model [{default_index}]: "
+
+    answer = input(prompt).strip()
+    if not answer:
+        return default_model
+    if answer in model_ids:
+        return answer
+    try:
+        selected_index = int(answer) - 1
+    except ValueError as exc:
+        message = (
+            "Nieprawidłowy wybór modelu LLM"
+            if lang == "PL"
+            else "Invalid LLM model selection"
+        )
+        raise ValueError(message) from exc
+    if not 0 <= selected_index < len(model_ids):
+        message = (
+            "Nieprawidłowy wybór modelu LLM"
+            if lang == "PL"
+            else "Invalid LLM model selection"
+        )
+        raise ValueError(message)
+    return model_ids[selected_index]
 
 
 def _interactive_generation_wizard(

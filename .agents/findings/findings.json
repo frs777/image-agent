@@ -157,8 +157,30 @@
       "resolution": "Implemented owner-approved dynamic resource policy. Added Linux MemAvailable and cgroup v1/v2 headroom detection, minimum working-set checks, CUDA free-memory checks for Real-ESRGAN, actionable Python/PyTorch memory errors, metadata-only inspection, and sequential compression candidate processing. Pillow's fixed MAX_IMAGE_PIXELS threshold is disabled in favor of dynamic resource checks before decoding. Generation enforces only explicit model hard constraints; soft_pixel_cap emits a UserWarning and does not reject or clamp. Verification: 334 passed, 14 opt-in live tests skipped; Ruff and production security rules passed; Project OS helper tests 12 passed; wheel build and metadata validation passed. No extreme-resolution live generation was claimed. See .agents/evidence/2026-12-07-f005-dynamic-resource-policy.md.",
       "status": "verified",
       "title": "Image processing had no shared dynamic resource policy"
+    },
+    {
+      "cause": "The interactive generation wizard used the configured interpreter model directly. Although the CLI already exposed --list-llm and --llm, it did not connect the live chat-capable model catalog to an interactive selection step.",
+      "evidence": [
+        ".agents/evidence/2026-12-07-cli-interpreter-selection.md"
+      ],
+      "id": "F-006",
+      "impact": "Users cannot select another downloaded chat-capable interpreter from the interactive wizard when the configured model is unavailable or unsuitable, even though alternate models are present in Lemonade.",
+      "observation": "Running the no-argument generation wizard did not display available chat-capable LLM models or ask the user to select an interpreter. The image-generation model selector was present and independent, but the interpreter remained implicit.",
+      "priority": "medium",
+      "project_os_finding_proof": {
+        "capture_input_sha256": "sha256:e640028dc3c5edf00c8b3ab5ad7b9ce0d47376a5779b8d2d2d4489e0a87a28f1",
+        "evidence_sha256": {
+          ".agents/evidence/2026-12-07-cli-interpreter-selection.md": "sha256:1e10462f2217f009d243648934b21138237b72e92080d313dfb3b39c4a08d2d8"
+        },
+        "owner": "engineering-project-os",
+        "schema_version": 1
+      },
+      "required_check": "Verify that the interactive generation wizard lists the live downloaded chat-capable Lemonade models, accepts a numeric or exact-ID choice, defaults to the configured model only when available, otherwise defaults to the first available model, fails clearly for an empty catalog, keeps the image generator independent, and bypasses selection for explicit --llm and non-interactive/JSON flows.",
+      "resolution": "Implemented a dynamic LLM selection prompt in the interactive generation wizard. The menu shows downloaded chat-capable models, accepts numeric or exact-ID selection, resolves a configured full ID or unique prefix as the default only when available and otherwise defaults to the first available model. The selected model is applied to this run only; the image generator remains independent. Empty catalogs produce an actionable error. Explicit --llm bypasses the prompt and non-interactive/JSON operation remains prompt-free. CLI unit tests: 35 passed; full suite: 340 passed, 14 opt-in live tests skipped; Ruff and production security checks passed. The live Lemonade catalog query returned ten chat-capable models. Evidence: .agents/evidence/2026-12-07-cli-interpreter-selection.md.",
+      "status": "verified",
+      "title": "Interactive generation wizard does not offer a choice of available LLM interpreters"
     }
   ],
-  "next_id": 6,
+  "next_id": 7,
   "schema_version": 1
 }

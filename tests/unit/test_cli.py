@@ -265,6 +265,15 @@ def test_cli_starts_generation_wizard_when_run_without_arguments(monkeypatch, ca
         def __init__(self):
             self.calls = []
 
+        def interpreter_models(self):
+            return [
+                ModelInfo(
+                    id="Qwen2.5-1.5B-Instruct-GGUF-Q6_K",
+                    labels=("chat",),
+                    downloaded=True,
+                )
+            ]
+
         def generation_models(self):
             return [
                 ModelInfo(
@@ -288,7 +297,7 @@ def test_cli_starts_generation_wizard_when_run_without_arguments(monkeypatch, ca
     app = WizardApplication()
     monkeypatch.setattr("image_agent.cli.ImageApplication", lambda: app)
     monkeypatch.setattr("sys.stdin", type("TTY", (), {"isatty": lambda self: True})())
-    answers = iter(["", "", "", "Wygeneruj ptaka", "t"])
+    answers = iter(["", "", "", "", "Wygeneruj ptaka", "t"])
     monkeypatch.setattr("builtins.input", lambda _prompt: next(answers))
 
     code = main([])
@@ -320,6 +329,15 @@ def test_interactive_wizard_uses_model_and_parameter_defaults_then_prompt_last(
     class WizardApplication:
         def __init__(self):
             self.calls = []
+
+        def interpreter_models(self):
+            return [
+                ModelInfo(
+                    id="Qwen2.5-1.5B-Instruct-GGUF-Q6_K",
+                    labels=("chat",),
+                    downloaded=True,
+                )
+            ]
 
         def generation_models(self):
             return [
@@ -354,7 +372,7 @@ def test_interactive_wizard_uses_model_and_parameter_defaults_then_prompt_last(
     app = WizardApplication()
     monkeypatch.setattr("image_agent.cli.ImageApplication", lambda: app)
     monkeypatch.setattr("sys.stdin", type("TTY", (), {"isatty": lambda self: True})())
-    answers = iter(["", "", "", "", "", "", "A geometryczny ptak", "t"])
+    answers = iter(["", "", "", "", "", "", "", "A geometryczny ptak", "t"])
     prompts = []
 
     def fake_input(prompt):
@@ -369,6 +387,7 @@ def test_interactive_wizard_uses_model_and_parameter_defaults_then_prompt_last(
     assert code == 0
     assert prompts == [
         "Język / Language [1]: ",
+        "Wybierz model LLM [1]: ",
         "Model [3]: ",
         "Szerokość [512]: ",
         "Wysokość [512]: ",
@@ -402,6 +421,15 @@ def test_interactive_wizard_defaults_to_auto_and_cancel_prevents_execution(
         def __init__(self):
             self.calls = []
 
+        def interpreter_models(self):
+            return [
+                ModelInfo(
+                    id="Qwen2.5-1.5B-Instruct-GGUF-Q6_K",
+                    labels=("chat",),
+                    downloaded=True,
+                )
+            ]
+
         def generation_models(self):
             return [
                 ModelInfo(
@@ -425,7 +453,7 @@ def test_interactive_wizard_defaults_to_auto_and_cancel_prevents_execution(
     app = WizardApplication()
     monkeypatch.setattr("image_agent.cli.ImageApplication", lambda: app)
     monkeypatch.setattr("sys.stdin", type("TTY", (), {"isatty": lambda self: True})())
-    answers = iter(["", "", "", "test prompt", "n"])
+    answers = iter(["", "", "", "", "test prompt", "n"])
     monkeypatch.setattr("builtins.input", lambda _prompt: next(answers))
 
     code = main([])
@@ -631,6 +659,15 @@ def test_interactive_wizard_english(monkeypatch, capsys):
         def __init__(self):
             self.calls = []
 
+        def interpreter_models(self):
+            return [
+                ModelInfo(
+                    id="Qwen2.5-1.5B-Instruct-GGUF-Q6_K",
+                    labels=("chat",),
+                    downloaded=True,
+                )
+            ]
+
         def generation_models(self):
             return [
                 ModelInfo(
@@ -654,7 +691,7 @@ def test_interactive_wizard_english(monkeypatch, capsys):
     app = WizardApplication()
     monkeypatch.setattr("image_agent.cli.ImageApplication", lambda: app)
     monkeypatch.setattr("sys.stdin", type("TTY", (), {"isatty": lambda self: True})())
-    answers = iter(["", "", "A geometric bird", "y"])
+    answers = iter(["", "", "", "A geometric bird", "y"])
     prompts = []
 
     def fake_input(prompt):
@@ -668,6 +705,7 @@ def test_interactive_wizard_english(monkeypatch, capsys):
     captured = capsys.readouterr()
     assert code == 0
     assert prompts == [
+        "Choose LLM model [1]: ",
         "Width [512]: ",
         "Height [512]: ",
         "Prompt: ",
@@ -698,6 +736,15 @@ def test_wizard_language_english_selection(monkeypatch, capsys):
         def __init__(self):
             self.calls = []
 
+        def interpreter_models(self):
+            return [
+                ModelInfo(
+                    id="Qwen2.5-1.5B-Instruct-GGUF-Q6_K",
+                    labels=("chat",),
+                    downloaded=True,
+                )
+            ]
+
         def generation_models(self):
             return [
                 ModelInfo(
@@ -721,7 +768,7 @@ def test_wizard_language_english_selection(monkeypatch, capsys):
     app = WizardApplication()
     monkeypatch.setattr("image_agent.cli.ImageApplication", lambda: app)
     monkeypatch.setattr("sys.stdin", type("TTY", (), {"isatty": lambda self: True})())
-    answers = iter(["2", "", "", "A geometric bird", "y"])
+    answers = iter(["2", "", "", "", "A geometric bird", "y"])
     prompts = []
 
     def fake_input(prompt):
@@ -736,6 +783,7 @@ def test_wizard_language_english_selection(monkeypatch, capsys):
     assert code == 0
     assert prompts == [
         "Język / Language [1]: ",
+        "Choose LLM model [1]: ",
         "Width [512]: ",
         "Height [512]: ",
         "Prompt: ",
@@ -759,6 +807,15 @@ def test_wizard_language_menu_skipped_with_explicit_lang(monkeypatch, capsys):
         def __init__(self):
             self.calls = []
 
+        def interpreter_models(self):
+            return [
+                ModelInfo(
+                    id="Qwen2.5-1.5B-Instruct-GGUF-Q6_K",
+                    labels=("chat",),
+                    downloaded=True,
+                )
+            ]
+
         def generation_models(self):
             return [
                 ModelInfo(
@@ -782,7 +839,7 @@ def test_wizard_language_menu_skipped_with_explicit_lang(monkeypatch, capsys):
     app = WizardApplication()
     monkeypatch.setattr("image_agent.cli.ImageApplication", lambda: app)
     monkeypatch.setattr("sys.stdin", type("TTY", (), {"isatty": lambda self: True})())
-    answers = iter(["", "", "A geometric bird", "y"])
+    answers = iter(["", "", "", "A geometric bird", "y"])
     prompts = []
 
     def fake_input(prompt):
@@ -796,6 +853,7 @@ def test_wizard_language_menu_skipped_with_explicit_lang(monkeypatch, capsys):
     captured = capsys.readouterr()
     assert code == 0
     assert prompts == [
+        "Choose LLM model [1]: ",
         "Width [512]: ",
         "Height [512]: ",
         "Prompt: ",
@@ -803,3 +861,235 @@ def test_wizard_language_menu_skipped_with_explicit_lang(monkeypatch, capsys):
     ]
     assert "Język / Language" not in captured.out
     assert "Choose language" not in captured.out
+
+
+def test_interactive_generation_lists_chat_models_and_uses_selected_llm(
+    monkeypatch, capsys
+):
+    from image_agent.models import ModelInfo
+
+    result = ImageTaskResult(
+        operation="generate",
+        status="dry_run",
+        adapter_id="lemonade.generate",
+        model_id="SD-Turbo",
+        output_path="/tmp/generated.png",
+    )
+
+    class WizardApplication:
+        def __init__(self):
+            self.calls = []
+
+        def interpreter_models(self):
+            return [
+                ModelInfo(
+                    id="Qwen2.5-1.5B-Instruct-GGUF-Q6_K",
+                    labels=("chat",),
+                    downloaded=True,
+                ),
+                ModelInfo(
+                    id="Bonsai-4B-gguf",
+                    labels=("chat",),
+                    downloaded=True,
+                ),
+            ]
+
+        def generation_models(self):
+            return [
+                ModelInfo(
+                    id="SD-Turbo",
+                    labels=("image",),
+                    downloaded=True,
+                    recipe_options={"width": 512, "height": 512},
+                )
+            ]
+
+        def run(self, request, dry_run=False, *, overrides=None):
+            self.calls.append((request, dry_run, overrides))
+            return result
+
+    app = WizardApplication()
+    configs = []
+
+    def make_app(config=None):
+        configs.append(config)
+        return app
+
+    monkeypatch.setattr("image_agent.cli.ImageApplication", make_app)
+    monkeypatch.setattr("sys.stdin", type("TTY", (), {"isatty": lambda self: True})())
+    answers = iter(["", "2", "", "", "A blue geometric bird", "t"])
+    prompts = []
+
+    def fake_input(prompt):
+        prompts.append(prompt)
+        return next(answers)
+
+    monkeypatch.setattr("builtins.input", fake_input)
+
+    code = main([])
+
+    captured = capsys.readouterr()
+    assert code == 0
+    assert prompts == [
+        "Język / Language [1]: ",
+        "Wybierz model LLM [1]: ",
+        "Szerokość [512]: ",
+        "Wysokość [512]: ",
+        "Prompt: ",
+        "Czy rozpocząć generowanie? [t/N]: ",
+    ]
+    assert len(configs) == 2
+    assert configs[1].interpreter_model == "Bonsai-4B-gguf"
+    assert "Qwen2.5-1.5B-Instruct-GGUF-Q6_K" in captured.out
+    assert "Bonsai-4B-gguf" in captured.out
+    assert "nie gwarantuje jakości interpretacji" in captured.out
+    assert app.calls == [
+        (
+            "A blue geometric bird",
+            False,
+            {"model_id": "SD-Turbo", "width": 512, "height": 512},
+        )
+    ]
+
+
+def test_interactive_generation_stops_when_no_chat_capable_llm_is_available(
+    monkeypatch, capsys
+):
+    class NoInterpreterApplication:
+        def interpreter_models(self):
+            return ()
+
+        def generation_models(self):
+            pytest.fail("generation wizard must not start without an interpreter")
+
+    monkeypatch.setattr(
+        "image_agent.cli.ImageApplication", lambda: NoInterpreterApplication()
+    )
+    monkeypatch.setattr("sys.stdin", type("TTY", (), {"isatty": lambda self: True})())
+    monkeypatch.setattr("builtins.input", lambda _prompt: "")
+
+    code = main([])
+
+    captured = capsys.readouterr()
+    assert code == 2
+    assert "Brak pobranych modeli LLM z obsługą chat" in captured.err
+
+
+def test_explicit_llm_option_skips_interactive_llm_selection(monkeypatch, capsys):
+    from image_agent.models import ModelInfo
+
+    result = ImageTaskResult(
+        operation="generate",
+        status="dry_run",
+        adapter_id="lemonade.generate",
+        model_id="SD-Turbo",
+        output_path="/tmp/generated.png",
+    )
+
+    class WizardApplication:
+        def generation_models(self):
+            return [
+                ModelInfo(
+                    id="SD-Turbo",
+                    labels=("image",),
+                    downloaded=True,
+                    recipe_options={"width": 512, "height": 512},
+                )
+            ]
+
+        def interpreter_models(self):
+            pytest.fail("--llm must bypass interactive model discovery")
+
+        def run(self, request, dry_run=False, *, overrides=None):
+            return result
+
+    app = WizardApplication()
+    configs = []
+
+    def make_app(config=None):
+        configs.append(config)
+        return app
+
+    monkeypatch.setattr("image_agent.cli.ImageApplication", make_app)
+    monkeypatch.setattr("sys.stdin", type("TTY", (), {"isatty": lambda self: True})())
+    answers = iter(["", "", "", "A blue geometric bird", "t"])
+    prompts = []
+
+    def fake_input(prompt):
+        prompts.append(prompt)
+        return next(answers)
+
+    monkeypatch.setattr("builtins.input", fake_input)
+
+    code = main(["--llm", "Bonsai-4B-gguf"])
+
+    assert code == 0
+    assert configs[0].interpreter_model == "Bonsai-4B-gguf"
+    assert "Wybierz model LLM" not in " ".join(prompts)
+    assert prompts == [
+        "Język / Language [1]: ",
+        "Szerokość [512]: ",
+        "Wysokość [512]: ",
+        "Prompt: ",
+        "Czy rozpocząć generowanie? [t/N]: ",
+    ]
+
+
+def test_interpreter_selection_defaults_to_first_available_when_configured_model_missing(
+    monkeypatch, capsys
+):
+    from image_agent.cli import _prompt_interpreter_model
+    from image_agent.models import ModelInfo
+
+    models = [
+        ModelInfo(id="Bonsai-4B-gguf", labels=("chat",), downloaded=True),
+        ModelInfo(id="Qwen3VL-4B-Instruct-Q4_K_M", labels=("chat",), downloaded=True),
+    ]
+    prompts = []
+    monkeypatch.setattr(
+        "builtins.input", lambda prompt: prompts.append(prompt) or ""
+    )
+
+    selected = _prompt_interpreter_model(models, "Qwen2.5-1.5B-Instruct-GGUF-Q6_K")
+
+    assert selected == "Bonsai-4B-gguf"
+    assert prompts == ["Wybierz model LLM [1]: "]
+    captured = capsys.readouterr().out
+    assert "Bonsai-4B-gguf" in captured
+    assert "Bonsai-4B-gguf (domyślny)" in captured
+
+
+def test_interpreter_selection_accepts_exact_model_id(monkeypatch):
+    from image_agent.cli import _prompt_interpreter_model
+    from image_agent.models import ModelInfo
+
+    models = [
+        ModelInfo(id="Bonsai-4B-gguf", labels=("chat",), downloaded=True),
+        ModelInfo(id="Qwen3VL-4B-Instruct-Q4_K_M", labels=("chat",), downloaded=True),
+    ]
+    monkeypatch.setattr(
+        "builtins.input", lambda _prompt: "Qwen3VL-4B-Instruct-Q4_K_M"
+    )
+
+    selected = _prompt_interpreter_model(models, "Bonsai-4B-gguf")
+
+    assert selected == "Qwen3VL-4B-Instruct-Q4_K_M"
+
+
+def test_interpreter_selection_resolves_configured_model_prefix(monkeypatch):
+    from image_agent.cli import _prompt_interpreter_model
+    from image_agent.models import ModelInfo
+
+    models = [
+        ModelInfo(
+            id="Qwen2.5-1.5B-Instruct-GGUF-Q6_K",
+            labels=("chat",),
+            downloaded=True,
+        ),
+        ModelInfo(id="Qwen3-0.6B-GGUF", labels=("chat",), downloaded=True),
+    ]
+    monkeypatch.setattr("builtins.input", lambda _prompt: "")
+
+    selected = _prompt_interpreter_model(models, "Qwen2.5")
+
+    assert selected == "Qwen2.5-1.5B-Instruct-GGUF-Q6_K"

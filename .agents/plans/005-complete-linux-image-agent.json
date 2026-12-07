@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "plan_id": "005",
-  "revision": 3,
+  "revision": 4,
   "gates": [
     {
       "id": "generation-size-contract",
@@ -15,7 +15,7 @@
           "sha256": "sha256:4fec31dbdf65170803b3b1c9fc77728aeeba8066779997c342279bc7d9811acf",
           "checked_on": "2026-12-07",
           "target": "Linux Lemonade runtime",
-          "revision": 3
+          "revision": 4
         }
       ],
       "next_action": "",
@@ -33,7 +33,7 @@
           "sha256": "sha256:3c963a6b12f329c76ab9cb0bc219aad44981584fcfbb2176675551edc5860a09",
           "checked_on": "2026-12-07",
           "target": "Linux Lemonade runtime",
-          "revision": 3
+          "revision": 4
         }
       ],
       "next_action": "",
@@ -51,7 +51,7 @@
           "sha256": "sha256:29b3f9a69319245dcd980c864f896f90a94d46916793151852a6608ef78ca1a0",
           "checked_on": "2026-12-07",
           "target": "Linux repository and runtime",
-          "revision": 3
+          "revision": 4
         }
       ],
       "next_action": "",
@@ -69,14 +69,14 @@
           "sha256": "sha256:7eb9994764881b2c024c2146bf82b011c6bfa50841caf714960cc195a5af38aa",
           "checked_on": "2026-12-07",
           "target": "Linux Lemonade runtime",
-          "revision": 3
+          "revision": 4
         },
         {
           "path": ".agents/evidence/2026-12-07-f005-dynamic-resource-policy.md",
           "sha256": "sha256:b463283a6d6740266f9b88be3589f5d0089e25ca313e1214a0a4b79d6401c74a",
           "checked_on": "2026-12-07",
           "target": "Linux Lemonade runtime",
-          "revision": 3
+          "revision": 4
         }
       ],
       "next_action": "",
@@ -94,14 +94,14 @@
           "sha256": "sha256:b50ce5361b87054e44eae121b64ed28d8b45ce1ccb3733ef89692dd8a6717252",
           "checked_on": "2026-12-07",
           "target": "Linux repository",
-          "revision": 3
+          "revision": 4
         },
         {
           "path": ".agents/evidence/2026-12-07-linux-dependency-contract.md",
           "sha256": "sha256:d1a7ab1c830afbf3552ff9d72feac6e84e136def131b2cddc79cc474e8b88ac4",
           "checked_on": "2026-12-07",
           "target": "Linux repository",
-          "revision": 3
+          "revision": 4
         }
       ],
       "next_action": "",
@@ -119,7 +119,7 @@
           "sha256": "sha256:b463283a6d6740266f9b88be3589f5d0089e25ca313e1214a0a4b79d6401c74a",
           "checked_on": "2026-12-07",
           "target": "Linux repository",
-          "revision": 3
+          "revision": 4
         }
       ],
       "next_action": "No remaining F-005 action. Continue with the three separate pending plan gates.",
@@ -137,7 +137,7 @@
           "sha256": "sha256:8f0b05f38b61ee40f8b59c58f9c4b0d5d4afcf0630ca9f6aaf0899bea5774b22",
           "checked_on": "2026-12-07",
           "target": "Linux repository",
-          "revision": 3
+          "revision": 4
         }
       ],
       "next_action": "",
@@ -162,6 +162,24 @@
       "evidence": [],
       "next_action": "Run the documented manual acceptance in a real Linux terminal: from the repository root execute `PYTHONPATH=src python3 -m image_agent -r 2x -f png`, enter `/home/frs/Obrazy/lemonade/image-agent-test-sd-turbo-20261207.png`, review the preview, confirm with `t`, then verify the reported output is a new PNG at 640x1024. Do not simulate a TTY.",
       "reason": "Focused local adapter/CLI post-processing tests pass (36 passed), including checkpoint inference at 2x/3x/4x. The interactive file wizard cannot run in this shell: stdin is not a TTY, DISPLAY and WAYLAND_DISPLAY are unset, and the non-interactive CLI invocation exits 2 with the explicit interactive-terminal requirement. The exact owner-run acceptance command is recorded in .agents/evidence/2026-12-07-plan005-progress-and-realesrgan-tty.md. The interactive path remains unverified until run in a real terminal."
+    },
+    {
+      "id": "cli-interpreter-selection",
+      "condition": "In interactive human generation mode, the CLI discovers downloaded Lemonade models marked chat-capable, displays the available LLM list and lets the user choose the interpreter independently of the image-generation model. The configured interpreter is the default only if present; an empty catalog produces a clear error. Explicit --llm and non-interactive/JSON flows do not prompt.",
+      "evidence_class": "local",
+      "target": "Linux CLI and Lemonade runtime",
+      "status": "verified",
+      "evidence": [
+        {
+          "path": ".agents/evidence/2026-12-07-cli-interpreter-selection.md",
+          "sha256": "sha256:1e10462f2217f009d243648934b21138237b72e92080d313dfb3b39c4a08d2d8",
+          "checked_on": "2026-12-07",
+          "target": "Linux CLI and Lemonade runtime",
+          "revision": 4
+        }
+      ],
+      "next_action": "",
+      "reason": "Verified by unit tests for numeric and exact-ID selection, configured full-ID or unique-prefix default, fallback when the configured model is absent, empty-catalog failure and explicit --llm bypass. The live read-only Lemonade catalog returned ten downloaded chat-capable models including the configured Qwen2.5 1.5B. Full suite 340 passed/14 opt-in live tests skipped; Ruff and production security checks passed. Evidence: .agents/evidence/2026-12-07-cli-interpreter-selection.md."
     }
   ]
 }

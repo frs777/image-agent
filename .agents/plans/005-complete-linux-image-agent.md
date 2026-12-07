@@ -59,6 +59,7 @@
 
 - Inventory the live Lemonade catalog and distinguish downloaded, available and capability-labelled models.
 - Verify interpreter selection and image-generator selection independently; exercise an alternate downloaded chat model and all currently supported downloaded image generators where compatible.
+- In the interactive generation CLI, query the live Lemonade catalog, show downloaded `chat`-capable LLMs and prompt for the interpreter; default to the configured model only when it is in the list, otherwise default to the first available model. Keep `--llm` as an explicit prompt bypass and do not prompt in non-interactive/JSON flows. Clearly distinguish API chat capability from semantic qualification (F-004).
 - Ensure unavailable or incompatible models fail with a clear selection/error result and do not silently substitute a different capability.
 - Do not download models or change persistent model/configuration state.
 
@@ -113,6 +114,8 @@
 
 ## Decisions and revisions
 
+- **Contract revision 4 (R-010, 2026-12-07):** add an interactive, live-catalog LLM interpreter selection step to the generation CLI. The interpreter and image-generation model remain independent; explicit `--llm` and non-interactive/JSON operation do not prompt. Existing proof files were re-hashed and retained evidence was rebound to revision 4.
+
 - Exact output dimensions are the contract when the user explicitly supplies width and height; the backend may generate at a supported size internally, but the saved PNG must match the requested dimensions.
 - Live prompt acceptance is semantic and grammatical, not exact synonym/word-order equality. Required entities and scene attributes remain mandatory.
 - Platform support is Linux only.
@@ -123,4 +126,4 @@
 
 ## Acceptance and next action
 
-The adjacent JSON contract owns the nine acceptance gates. Seven gates are verified: exact generation dimensions, interpreter prompt quality, seven-operation CLI matrix, model capability routing, clean-venv dependency reproducibility, F-005 dynamic resource policy and plugin source/package parity. Two gates remain pending: hosted CI execution (requires separate remote/PR authorization) and the owner's interactive Real-ESRGAN TTY acceptance. The user explicitly reserved the latter to perform after agent work is complete; the exact command and expected output are recorded in `.agents/evidence/2026-12-07-plan005-progress-and-realesrgan-tty.md`. Next action: finish local documentation/evidence verification and commit. Then hand over the exact terminal test to the owner; do not simulate it. Hosted CI remains blocked until separately authorized.
+The adjacent JSON contract owns the ten acceptance gates. Eight gates are verified: exact generation dimensions, interpreter prompt quality, seven-operation CLI matrix, model capability routing, clean-venv dependency reproducibility, F-005 dynamic resource policy, plugin source/package parity and interactive LLM selection (R-010). Two gates remain pending: hosted CI execution (requires separate remote/PR authorization) and the owner's interactive Real-ESRGAN TTY acceptance. The user explicitly reserved the latter to perform after agent work is complete; the exact command and expected output are recorded in `.agents/evidence/2026-12-07-plan005-progress-and-realesrgan-tty.md`. Next action: finish local documentation/evidence verification and commit. Then hand over the exact terminal test to the owner; do not simulate it. Hosted CI remains blocked until separately authorized.

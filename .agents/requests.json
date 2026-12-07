@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "next_id": 10,
+  "next_id": 11,
   "requests": [
     {
       "id": "R-001",
@@ -145,6 +145,20 @@
         "local-realesrgan-cli-acceptance"
       ],
       "decision": "Authorized: create a disposable venv under /tmp and pip-install the project base plus declared optional extras there, then run clean-environment checks and complete remaining local documentation/CI validation. The owner will run the real interactive Real-ESRGAN TTY acceptance after agent work is finished. This wording does not authorize configuring a remote, push, PR, hosted CI trigger, publication, deployment, release, or any unrelated installation/configuration/service action."
+    },
+    {
+      "id": "R-010",
+      "recorded_on": "2026-12-07",
+      "source_text": "ja uwazam ze powinna byc lista dostepnych modeli llm\nno wprowadz to",
+      "interpretation": "In the interactive Image Agent generation CLI, show the currently available Lemonade chat-capable LLM models and let the user choose the interpreter independently of the image-generation model. Preserve explicit --llm and non-interactive behavior.",
+      "origin_plan": "005",
+      "target_plan": "005",
+      "relation": "same_outcome",
+      "status": "implemented",
+      "gate_ids": [
+        "cli-interpreter-selection"
+      ],
+      "decision": "Implemented and verified. The interactive generation wizard now displays the live downloaded chat-capable Lemonade LLM list, accepts a numeric or exact-ID choice, resolves the configured full model ID or unique prefix as the default only when available and otherwise defaults to the first available model, and keeps interpreter selection independent of the image generator. Explicit --llm bypasses the prompt; non-interactive/JSON flows remain prompt-free; empty catalogs fail clearly. Evidence: .agents/evidence/2026-12-07-cli-interpreter-selection.md and F-006. CLI tests 35 passed; full suite 340 passed/14 skipped; Ruff and production security checks passed. The live read-only catalog returned ten chat-capable models. No model or persistent configuration was changed."
     }
   ]
 }
