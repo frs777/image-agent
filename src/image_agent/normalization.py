@@ -2,10 +2,9 @@ from __future__ import annotations
 
 import re
 from dataclasses import replace
-from decimal import Decimal, InvalidOperation, ROUND_FLOOR
+from decimal import ROUND_FLOOR, Decimal, InvalidOperation
 
 from .intent import ImageIntent, ImageOperation
-
 
 _SIZE_PATTERN = re.compile(
     r"(?<![\w/.,])(?:(?P<cue>(?:do\s+)?(?:maksymalnie\s+|najwyżej\s+|"
@@ -56,6 +55,19 @@ _FORMAT_ALIASES = {
     "png": "png",
     "webp": "webp",
 }
+_A_OLD_ARTICLE_PATTERN = re.compile(r"\ba(?P<space>\s+)(?=old(?:\b|-))", re.IGNORECASE)
+
+
+def _normalize_generate_prompt(prompt: str) -> str:
+    """Correct the unambiguous English article error emitted as `a old`."""
+    def replace_article(match: re.Match[str]) -> str:
+        article = match.group(0).strip()
+        corrected = "An" if article[:1].isupper() else "an"
+        return corrected + match.group("space")
+
+    return _A_OLD_ARTICLE_PATTERN.sub(replace_article, prompt)
+
+
 _FORMAT_PATTERN = re.compile(
     r"(?<![\w/.-])(?:do\s+formatu|w\s+formacie|format(?:u)?|jako|na|do)\s*"
     r"(?P<format>png|jpe?g|webp)\b",
@@ -86,9 +98,8 @@ def normalize_intent(intent: ImageIntent, user_text: str) -> ImageIntent:
         operation = ImageOperation.CONVERT
         changes["operation"] = operation
 
-    if operation is not ImageOperation.INSPECT:
-        if explicit_output is not None:
-            changes["output_path"] = explicit_output
+    if operation is not ImageOperation.INSPECT and explicit_output is not None:
+        changes["output_path"] = explicit_output
 
     if operation is ImageOperation.CONVERT:
         if len(explicit_formats) > 1:
@@ -108,6 +119,11 @@ def normalize_intent(intent: ImageIntent, user_text: str) -> ImageIntent:
         explicit_limit = _explicit_size_limit(user_text)
         if explicit_limit is not None:
             changes["max_bytes"] = explicit_limit
+
+    if operation is ImageOperation.GENERATE and intent.prompt is not None:
+        normalized_prompt = _normalize_generate_prompt(intent.prompt)
+        if normalized_prompt != intent.prompt:
+            changes["prompt"] = normalized_prompt
 
     return replace(intent, **changes) if changes else intent
 

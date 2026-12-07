@@ -3,8 +3,8 @@ import json
 import pytest
 
 from image_agent.catalog import ModelCatalog
-from image_agent.interpreter import IntentInterpretationError, IntentInterpreter
 from image_agent.intent import ImageOperation
+from image_agent.interpreter import IntentInterpretationError, IntentInterpreter
 
 
 class FakeClient:
@@ -317,3 +317,16 @@ def test_prompt_requires_exact_color_preservation_during_english_translation():
     assert 'Stwórz obraz różowego psa' in system_prompt
     assert '"A pink dog"' in system_prompt
     assert "Nie zmieniaj ani nie uogólniaj kolorów" in system_prompt
+
+
+def test_generation_prompt_contract_requires_grammatical_english_translation():
+    client = FakeClient(['{"operation":"generate","prompt":"An old red tram traveling through rainy Krakow at night"}'])
+    IntentInterpreter(client, model_id="Qwen2.5-1.5B-Instruct-GGUF-Q6_K").interpret(
+        "Stwórz obraz starego czerwonego tramwaju jadącego przez deszczowy Kraków nocą",
+        catalog(),
+    )
+
+    system_prompt = client.calls[0][1][0]["content"]
+    assert "gramatycznym językiem angielskim" in system_prompt
+    assert "An old red tram traveling through rainy Krakow at night" in system_prompt
+    assert "a/an" in system_prompt

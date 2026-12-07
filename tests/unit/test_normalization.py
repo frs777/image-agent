@@ -3,8 +3,8 @@ import json
 import pytest
 
 from image_agent.catalog import ModelCatalog
-from image_agent.interpreter import IntentInterpretationError, IntentInterpreter
 from image_agent.intent import ImageOperation
+from image_agent.interpreter import IntentInterpretationError, IntentInterpreter
 
 
 class FakeClient:
@@ -225,3 +225,34 @@ def test_inspect_request_with_operation_injection_is_not_reclassified():
     normalized = normalize_intent(model_intent, request)
 
     assert normalized.operation is ImageOperation.INSPECT
+
+
+@pytest.mark.parametrize(
+    ("prompt", "expected"),
+    [
+        ("A old red tram traveling through rainy Krakow at night", "An old red tram traveling through rainy Krakow at night"),
+        ("a old red tram", "an old red tram"),
+        ("An old red tram", "An old red tram"),
+        ("A red fox", "A red fox"),
+    ],
+)
+def test_generate_prompt_corrects_only_the_known_a_old_article_error(prompt, expected):
+    from image_agent.intent import ImageIntent
+    from image_agent.normalization import normalize_intent
+
+    intent = ImageIntent.from_mapping({"operation": "generate", "prompt": prompt})
+
+    assert normalize_intent(intent, "Wygeneruj obraz").prompt == expected
+
+
+def test_non_generate_intent_does_not_rewrite_prompt_text():
+    from image_agent.intent import ImageIntent
+    from image_agent.normalization import normalize_intent
+
+    intent = ImageIntent.from_mapping({
+        "operation": "inspect",
+        "input_path": "/tmp/a.png",
+        "prompt": "A old phrase supplied as inert metadata",
+    })
+
+    assert normalize_intent(intent, "Sprawdź /tmp/a.png").prompt == intent.prompt

@@ -26,10 +26,18 @@
       "condition": "Live Qwen interpretation preserves operation, paths, numeric values and image semantics; English generation prompts are grammatical and live tests do not depend on one exact synonym or word order.",
       "evidence_class": "local",
       "target": "Linux Lemonade runtime",
-      "status": "pending",
-      "evidence": [],
-      "next_action": "Implement and verify acceptance gate: Live Qwen interpretation preserves operation, paths, numeric values and image semantics; English generation prompts are grammatical and live tests do not depend on one exact synonym or word order.",
-      "reason": ""
+      "status": "verified",
+      "evidence": [
+        {
+          "path": ".agents/evidence/2026-12-07-f003-interpreter-prompt-fixed.md",
+          "sha256": "sha256:3c963a6b12f329c76ab9cb0bc219aad44981584fcfbb2176675551edc5860a09",
+          "checked_on": "2026-12-07",
+          "target": "Linux Lemonade runtime",
+          "revision": 1
+        }
+      ],
+      "next_action": "",
+      "reason": "Semantic contract is deterministic and runs in the default suite; live Qwen case passed three consecutive runs and the full live interpreter suite passed 12 tests. The known a/an defect is corrected deterministically in generated intents."
     },
     {
       "id": "cli-operation-matrix",

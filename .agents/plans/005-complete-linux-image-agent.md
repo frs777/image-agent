@@ -32,7 +32,7 @@
 
 ### Task 2 — Interpreter prompt contract (F-003)
 
-**Status:** implementation and live verification passed; evidence writeback and commit are next.
+**Status:** verified. Evidence: `.agents/evidence/2026-12-07-f003-interpreter-prompt-fixed.md`; 12 live interpreter tests passed and the tram case passed three consecutive runs. The model still emits `A old`; a narrow normalizer corrects this known article error in the returned generate intent.
 
 **Files:** `src/image_agent/prompts/intent_system.md`, `tests/integration/test_qwen_interpreter.py`, and focused interpreter unit tests if required.
 

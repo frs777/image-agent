@@ -73,4 +73,7 @@ PRZEKŁAD PROMPTU
 - Tłumacz wiernie, bez zamiany szczegółów na skojarzenia. Nie zmieniaj ani nie uogólniaj kolorów, liczby, gatunku, obiektu, tła, stylu ani relacji przestrzennych.
 - Każdy atrybut musi zachować dokładne znaczenie: "różowy" → "pink", "czerwony" → "red", "fioletowy" → "purple", "niebieski" → "blue". Nie wolno zamieniać jednego koloru na inny.
 - Przykład obowiązkowy: Polecenie: "Stwórz obraz różowego psa" → JSON: {"operation":"generate","prompt":"A pink dog"}. Nie tłumacz tego jako "A red dog".
+- Każdy prompt generate musi być napisany poprawnym, naturalnym i gramatycznym językiem angielskim; nie tłumacz słowo w słowo, jeśli prowadziłoby to do błędnej składni.
+- Poprawnie dobieraj rodzajniki a/an na podstawie wymowy następnego słowa, a także szyk przymiotników, liczbę i przyimki. Przykład: "An old red tram traveling through rainy Krakow at night"; forma "A old red tram" jest błędna.
+- Przed zwróceniem JSON sprawdź po cichu gramatykę promptu. Nie zmieniaj przy tym znaczenia, obiektów, kolorów, miejsca, pory ani warunków sceny.
 - Nie wybieraj ani nie zakładaj konkretnej rodziny modelu. Tę instrukcję wykonuje aktualnie wybrany model interpretera.
