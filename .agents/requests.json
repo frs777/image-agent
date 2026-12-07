@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "next_id": 7,
+  "next_id": 8,
   "requests": [
     {
       "id": "R-001",
@@ -93,6 +93,28 @@
         "whitespace-cleanup"
       ],
       "decision": "Implemented and verified in plan 004. SVG is not accepted by the current Pillow-based pipeline or Real-ESRGAN adapter; the runtime probe returned UnidentifiedImageError and Pillow has no registered .svg extension. Whitespace-only corrections were made to the four requested files, re-staged with explicit owner approval, and git diff --cached --check passed before commit. Final git show --format= --check HEAD passed. The original README proof bytes are preserved at .agents/evidence/finding-proof-snapshots/5e43235480c80fa1c8e88600f16b8d90589d4a6f8da9e49232ec2470652e1f54.bin with the approved SHA-256. No SVG support or application behavior was changed; no push was performed. Evidence: .agents/evidence/2026-12-07-plan004-completion.md."
+    },
+    {
+      "id": "R-007",
+      "recorded_on": "2026-12-07",
+      "source_text": "TAK",
+      "interpretation": "The user approved the immediately preceding proposal to fix confirmed findings F-002 and F-003, then continue the remaining acceptance gates for the complete Image Agent scope. Target platform is Linux only. Existing restrictions on installs/downloads, configuration changes, service/process lifecycle operations, destructive Git, push, publication, deployment and release remain in force unless separately approved.",
+      "origin_plan": null,
+      "target_plan": "005",
+      "relation": "independent",
+      "status": "integrated",
+      "gate_ids": [
+        "generation-size-contract",
+        "interpreter-prompt-quality",
+        "cli-operation-matrix",
+        "model-capability-independence",
+        "linux-dependency-reproducibility",
+        "quality-security",
+        "plugin-package-parity",
+        "docs-and-ci",
+        "local-realesrgan-cli-acceptance"
+      ],
+      "decision": "Integrated into plan 005. Execution is authorized within the existing project boundaries; no package/model install or download, persistent configuration change, service/process lifecycle action, push, publication, deployment or release is authorized."
     }
   ]
 }

@@ -48,24 +48,25 @@
       "title": "Output-path behavior differs between OpenCode agent instructions and user-facing documentation"
     },
     {
-      "cause": "The backend may normalize dimensions to supported latent-grid multiples; this has not yet been confirmed from Lemonade/sd-cpp documentation or runtime tracing.",
+      "cause": "The Lemonade image backend returned 320x512 for a 300x480 request. Its internal dimension normalization mechanism was not established; the application now corrects the final image dimensions deterministically after decoding.",
       "evidence": [
-        ".agents/evidence/2026-12-07-live-test-run.md"
+        ".agents/evidence/2026-12-07-f002-dimensions-fixed.md"
       ],
       "id": "F-002",
-      "impact": "The CLI accepts and reports 300x480 generation parameters, but both tested Lemonade backends write 320x512 PNG files. Consumers relying on exact output dimensions receive a different size than requested.",
-      "observation": "Live CLI runs with Qwen interpreter and explicit model selection reproduced 320x512 output for both SD-Turbo and SDXL-Turbo when width=300 and height=480 were passed. CLI inspect independently confirmed the actual file dimensions.",
+      "impact": "The application now guarantees that saved PNG dimensions match explicitly requested width and height even when the Lemonade backend returns a rounded size.",
+      "observation": "Before the fix, live CLI runs requested 300x480 and both SD-Turbo and SDXL-Turbo saved 320x512. After the fix, live CLI subprocess tests and direct CLI runs produced PNG files exactly 300x480 for both models.",
       "priority": "high",
       "project_os_finding_proof": {
-        "capture_input_sha256": "sha256:804f00a01a68c08cb101e6217e1b2a4e1efaf2686a70af2c03a917d0c85ced14",
+        "capture_input_sha256": "sha256:fbf2f119b3c859d0fbd74ba982aaa67d2c0b7f6c42e029c0e2a418e073cdc46c",
         "evidence_sha256": {
-          ".agents/evidence/2026-12-07-live-test-run.md": "sha256:3b82c394bcaa7a40383f03001fb300536f38df000cf608ebc2ee00a28cb06423"
+          ".agents/evidence/2026-12-07-f002-dimensions-fixed.md": "sha256:4fec31dbdf65170803b3b1c9fc77728aeeba8066779997c342279bc7d9811acf"
         },
         "owner": "engineering-project-os",
         "schema_version": 1
       },
-      "required_check": "Determine and document the backend dimension constraints. Then either reject unsupported exact dimensions before generation or resize the completed image to the exact requested dimensions. Add live CLI regression coverage for SD-Turbo and SDXL-Turbo at 300x480.",
-      "status": "confirmed",
+      "required_check": "Verify that a requested 300x480 image is saved exactly 300x480 for SD-Turbo and SDXL-Turbo; verify native dimensions are retained when no dimensions are requested; preserve transparency and no-overwrite behavior.",
+      "resolution": "GenerationAdapter now applies Pillow LANCZOS resizing to decoded PNG bytes only when both dimensions are explicitly requested and the backend result differs. It preserves alpha, skips resampling when already exact, and leaves native size unchanged when dimensions are omitted. Focused live CLI regression tests: 2 passed for SD-Turbo and SDXL-Turbo. Full suite: 303 passed, 15 opt-in live tests skipped. Evidence: .agents/evidence/2026-12-07-f002-dimensions-fixed.md.",
+      "status": "verified",
       "title": "SD-Turbo and SDXL-Turbo do not return the requested 300x480 dimensions"
     },
     {

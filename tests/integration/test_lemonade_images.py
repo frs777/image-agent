@@ -1,6 +1,11 @@
+import json
 import os
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
+from PIL import Image
 
 from image_agent.adapters import GenerationAdapter, UpscaleAdapter
 from image_agent.catalog import ModelCatalog
@@ -45,3 +50,49 @@ def test_live_catalog_generation_and_upscale(tmp_path):
     assert upscaled.format == "PNG"
     assert upscaled.width > 0 and upscaled.height > 0
     assert upscaled.file_size_bytes == upscaled.path.stat().st_size
+
+
+@pytest.mark.parametrize("model_id", ["SD-Turbo", "SDXL-Turbo"])
+@pytest.mark.skipif(os.getenv("IMAGE_AGENT_LIVE_TESTS") != "1", reason="set IMAGE_AGENT_LIVE_TESTS=1 to call local Lemonade")
+def test_live_cli_generation_returns_exact_requested_dimensions(tmp_path, model_id):
+    project_root = Path(__file__).resolve().parents[2]
+    output = tmp_path / f"{model_id.lower()}-300x480.png"
+    command = [
+        sys.executable,
+        "-m",
+        "image_agent",
+        "Wygeneruj prosty obraz testowy: niebieski geometryczny ptak na białym tle",
+        "--llm",
+        "Qwen2.5-1.5B-Instruct-GGUF-Q6_K",
+        "--model",
+        model_id,
+        "--width",
+        "300",
+        "--height",
+        "480",
+        "--output",
+        str(output),
+        "--json",
+    ]
+    environment = dict(os.environ)
+    environment["PYTHONPATH"] = str(project_root / "src")
+    completed = subprocess.run(
+        command,
+        cwd=project_root,
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=240,
+        check=False,
+    )
+
+    assert completed.returncode == 0, f"stdout={completed.stdout}\nstderr={completed.stderr}"
+    payload = json.loads(completed.stdout)
+    assert payload["status"] == "completed"
+    assert payload["model_id"] == model_id
+    assert payload["details"]["width"] == 300
+    assert payload["details"]["height"] == 480
+    assert output.is_file()
+    with Image.open(output) as generated:
+        assert generated.format == "PNG"
+        assert generated.size == (300, 480)

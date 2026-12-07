@@ -50,6 +50,27 @@ def decode_png_response(response: Mapping[str, Any]) -> bytes:
     return image_bytes
 
 
+def normalize_png_dimensions(image_bytes: bytes, width: int, height: int) -> bytes:
+    """Return a PNG at the requested dimensions, preserving transparency."""
+    with Image.open(BytesIO(image_bytes)) as source:
+        source.load()
+        if source.size == (width, height):
+            return image_bytes
+
+        image = source
+        if source.mode == "P":
+            image = source.convert("RGBA" if "transparency" in source.info else "RGB")
+        elif source.mode == "1":
+            image = source.convert("L")
+        elif source.mode not in {"L", "LA", "RGB", "RGBA"}:
+            image = source.convert("RGBA" if "A" in source.getbands() else "RGB")
+
+        resized = image.resize((width, height), Image.Resampling.LANCZOS)
+        output = BytesIO()
+        resized.save(output, format="PNG")
+        return output.getvalue()
+
+
 def write_image_result(
     image_bytes: bytes,
     output_path: Path,

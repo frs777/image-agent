@@ -120,3 +120,70 @@ def test_generation_rejects_parameters_not_declared_by_selected_model(tmp_path):
     with pytest.raises(ValueError, match="seed.*not declared"):
         GenerationAdapter(client).execute(intent, model)
     assert client.calls == []
+
+
+def test_generation_adapter_normalizes_backend_dimensions_to_explicit_request(tmp_path):
+    encoded = base64.b64encode(png_bytes((320, 512))).decode()
+    client = FakeClient({"data": [{"b64_json": encoded}]})
+    output = tmp_path / "generated-300x480.png"
+    intent = ImageIntent.from_mapping({
+        "operation": "generate",
+        "prompt": "niebieski ptak",
+        "output_path": str(output),
+        "width": 300,
+        "height": 480,
+    })
+    model = ModelInfo("SD-Turbo", labels=("image",), downloaded=True,
+                      recipe_options={"width": 512, "height": 512})
+
+    result = GenerationAdapter(client).execute(intent, model)
+
+    with Image.open(output) as saved:
+        assert saved.size == (300, 480)
+    assert (result.width, result.height, result.format) == (300, 480, "PNG")
+
+
+def test_generation_adapter_preserves_native_dimensions_without_explicit_size(tmp_path):
+    encoded = base64.b64encode(png_bytes((320, 512))).decode()
+    client = FakeClient({"data": [{"b64_json": encoded}]})
+    output = tmp_path / "generated-native.png"
+    intent = ImageIntent.from_mapping({
+        "operation": "generate",
+        "prompt": "niebieski ptak",
+        "output_path": str(output),
+    })
+    model = ModelInfo("SD-Turbo", labels=("image",), downloaded=True)
+
+    result = GenerationAdapter(client).execute(intent, model)
+
+    with Image.open(output) as saved:
+        assert saved.size == (320, 512)
+    assert (result.width, result.height) == (320, 512)
+
+
+def test_generation_dimension_normalization_preserves_transparency(tmp_path):
+    image = Image.new("RGBA", (320, 512), (20, 80, 160, 0))
+    image.putpixel((0, 0), (255, 0, 0, 255))
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    encoded = base64.b64encode(buffer.getvalue()).decode()
+    client = FakeClient({"data": [{"b64_json": encoded}]})
+    output = tmp_path / "generated-transparent.png"
+    intent = ImageIntent.from_mapping({
+        "operation": "generate",
+        "prompt": "transparent icon",
+        "output_path": str(output),
+        "width": 300,
+        "height": 480,
+    })
+
+    GenerationAdapter(client).execute(
+        intent,
+        ModelInfo("SD-Turbo", labels=("image",), downloaded=True,
+                  recipe_options={"width": 512, "height": 512}),
+    )
+
+    with Image.open(output) as saved:
+        assert saved.size == (300, 480)
+        assert "A" in saved.getbands()
+        assert saved.getchannel("A").getextrema()[1] > 0

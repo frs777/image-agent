@@ -8,7 +8,12 @@ from ..lemonade import LemonadeClient
 from ..models import ModelInfo
 from ..results import ImageResult
 from ..storage import OutputWriter
-from .common import decode_png_response, require_output_path, write_image_result
+from .common import (
+    decode_png_response,
+    normalize_png_dimensions,
+    require_output_path,
+    write_image_result,
+)
 
 
 class GenerationAdapter:
@@ -34,6 +39,8 @@ class GenerationAdapter:
         options = build_generation_options(intent, model)
         response = self._client.generate_image(model.id, intent.prompt or "", options)
         image_bytes = decode_png_response(response)
+        if intent.width is not None and intent.height is not None:
+            image_bytes = normalize_png_dimensions(image_bytes, intent.width, intent.height)
         return write_image_result(image_bytes, output_path, model, self._writer, self._inspector)
 
 

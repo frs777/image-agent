@@ -1,9 +1,9 @@
 {
-  "active_plan": null,
-  "execution_state": "idle",
+  "active_plan": "005",
+  "execution_state": "running",
   "legacy_closed": {},
   "legacy_uncontracted": [],
-  "next_id": 5,
+  "next_id": 6,
   "plans": [
     {
       "completion": {
@@ -120,6 +120,13 @@
       "outcome": "Verify SVG input compatibility and remove only the reported whitespace defects from the approved staged file set.",
       "path": ".agents/plans/004-svg-and-whitespace.md",
       "status": "done"
+    },
+    {
+      "id": "005",
+      "status": "active",
+      "path": ".agents/plans/005-complete-linux-image-agent.md",
+      "contract_path": ".agents/plans/005-complete-linux-image-agent.json",
+      "outcome": "Complete and verify the full Image Agent capability set on Linux through the Python CLI, correcting the confirmed generation-dimension and interpreter-prompt defects."
     }
   ],
   "schema_version": 2
