@@ -202,4 +202,3 @@ Dotychczasowy `UpscaleAdapter` Lemonade pozostaje dostępny dla operacji kierowa
 - Kompresja obsługuje wyjście PNG/JPEG/WEBP. Zachowuje wymiary; PNG może redukować paletę, JPEG/WEBP testują kolejne poziomy jakości.
 - Domyślny katalog wynikowy: `/home/frs/Obrazy/lemonade`; jawna ścieżka w poleceniu nadpisuje tylko domyślną lokalizację dla danego zadania.
 - Interpreter Qwen2.5 przeszedł aktualną serię live: 11/11 testów semantycznych i ochrony przed prompt injection. Dodano deterministyczną korektę dla jawnego polecenia utworzenia kopii w podanym formacie i miejscu. CLI zweryfikowano na żywym modelu w dry-run oraz rzeczywistą konwersją PNG→JPEG z kontrolą pliku wynikowego i SHA-256 źródła.
-

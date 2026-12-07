@@ -1,0 +1,3 @@
+
+# Raw evidence snapshots are byte-preserving archives, not text diffs.
+.agents/evidence/finding-proof-snapshots/*.bin binary
