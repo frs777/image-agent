@@ -35,14 +35,11 @@ def upscale_preset_plan(preset: str) -> dict[str, object]:
         }
         return {"preset": normalized, "inference_scales": plans[normalized]}
 
-    raw_factor = normalized.removesuffix("x")
-    raw_factor = raw_factor.replace(",", ".")
+    raw_factor = normalized.removesuffix("x").replace(",", ".")
     try:
         factor = float(raw_factor)
     except ValueError as exc:
-        raise ValueError(
-            "Upscale factor must be a finite number greater than 1x"
-        ) from exc
+        raise ValueError("Upscale factor must be a finite number greater than 1x") from exc
     if not isfinite(factor) or factor <= 1:
         raise ValueError("Upscale factor must be a finite number greater than 1x")
 
@@ -99,9 +96,7 @@ class ImageProcessor:
         height: int,
     ) -> Path:
         _validate_dimensions(width, height)
-        _check_image_memory(
-            input_path, (width, height), bytes_per_pixel=4, operation="resize"
-        )
+        _check_image_memory(input_path, (width, height), bytes_per_pixel=4, operation="resize")
         with Image.open(input_path) as source:
             source.load()
             output_format = _format_from_path(output_path, source.format)
@@ -135,28 +130,18 @@ class ImageProcessor:
         output_path: str | PathLike[str],
         colors: int,
     ) -> Path:
-        if (
-            isinstance(colors, bool)
-            or not isinstance(colors, int)
-            or not 2 <= colors <= 256
-        ):
+        if isinstance(colors, bool) or not isinstance(colors, int) or not 2 <= colors <= 256:
             raise ValueError("colors must be an integer between 2 and 256")
 
-        _check_image_memory(
-            input_path, None, bytes_per_pixel=8, operation="palette conversion"
-        )
+        _check_image_memory(input_path, None, bytes_per_pixel=8, operation="palette conversion")
         with Image.open(input_path) as source:
             source.load()
             output_format = _format_from_path(output_path, "PNG")
             alpha = source.getchannel("A") if "A" in source.getbands() else None
-            quantized = (
-                source.convert("RGB")
-                .quantize(
-                    colors=colors,
-                    method=Image.Quantize.MEDIANCUT,
-                )
-                .convert("RGB")
-            )
+            quantized = source.convert("RGB").quantize(
+                colors=colors,
+                method=Image.Quantize.MEDIANCUT,
+            ).convert("RGB")
             if alpha is not None:
                 quantized.putalpha(alpha)
             result = _prepare_for_format(quantized, output_format)
@@ -169,11 +154,7 @@ class ImageProcessor:
         output_path: str | PathLike[str],
         max_bytes: int,
     ) -> CompressionResult:
-        if (
-            isinstance(max_bytes, bool)
-            or not isinstance(max_bytes, int)
-            or max_bytes <= 0
-        ):
+        if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes <= 0:
             raise ValueError("max_bytes must be a positive integer")
 
         output_format = _format_from_path(output_path, None)
@@ -181,9 +162,7 @@ class ImageProcessor:
             raise ValueError("Compression supports PNG, JPEG and WEBP output")
 
         original_size = Path(input_path).stat().st_size
-        _check_image_memory(
-            input_path, None, bytes_per_pixel=8, operation="compression"
-        )
+        _check_image_memory(input_path, None, bytes_per_pixel=8, operation="compression")
         with Image.open(input_path) as source:
             source.load()
             prepared = _prepare_for_format(source, output_format)
@@ -246,9 +225,7 @@ def _format_from_path(output_path: str | PathLike[str], fallback: str | None) ->
         format_name = Image.registered_extensions().get(suffix)
         if format_name:
             return _normalize_format(format_name)
-        raise ValueError(
-            f"Cannot determine output image format from path: {output_path}"
-        )
+        raise ValueError(f"Cannot determine output image format from path: {output_path}")
     if fallback:
         return _normalize_format(fallback)
     raise ValueError(f"Cannot determine output image format from path: {output_path}")
@@ -256,9 +233,7 @@ def _format_from_path(output_path: str | PathLike[str], fallback: str | None) ->
 
 def _prepare_for_format(image: Image.Image, output_format: str) -> Image.Image:
     if output_format in {"JPEG", "BMP"}:
-        if "A" in image.getbands() or (
-            image.mode in {"P", "LA"} and "transparency" in image.info
-        ):
+        if "A" in image.getbands() or (image.mode in {"P", "LA"} and "transparency" in image.info):
             rgba = image.convert("RGBA")
             background = Image.new("RGB", rgba.size, (255, 255, 255))
             background.paste(rgba, mask=rgba.getchannel("A"))
@@ -312,8 +287,6 @@ def _check_image_memory(
     """Compare a minimum decoded working-set estimate with live memory headroom."""
     with Image.open(input_path) as source:
         source_pixels = source.width * source.height
-    target_pixels = (
-        source_pixels if output_size is None else output_size[0] * output_size[1]
-    )
+    target_pixels = source_pixels if output_size is None else output_size[0] * output_size[1]
     required = (source_pixels + target_pixels) * bytes_per_pixel
     ensure_available_memory(required, operation)
