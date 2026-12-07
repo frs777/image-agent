@@ -14,6 +14,8 @@ WDN_MODEL = MODEL_DIR / "realesr-general-wdn-x4v3.pth"
 def test_realesrgan_v3_runs_local_checkpoint_at_requested_scale(tmp_path, scale):
     if not MODEL.is_file() or not WDN_MODEL.is_file():
         pytest.skip("Real-ESRGAN v3 checkpoints are not present")
+    for module in ("torch", "numpy", "cv2"):
+        pytest.importorskip(module, reason="install the optional realesrgan extra for checkpoint inference")
 
     source = tmp_path / "source.png"
     output = tmp_path / f"upscaled-{scale}x.png"

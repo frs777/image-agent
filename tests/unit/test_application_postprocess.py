@@ -134,6 +134,9 @@ def test_default_application_uses_the_downloaded_real_esrgan_v3_weights(tmp_path
     if not upscaler.model_path.is_file() or not upscaler.wdn_model_path.is_file():
         import pytest
         pytest.skip("Real-ESRGAN v3 checkpoints are not present")
+    import pytest
+    for module in ("torch", "numpy", "cv2"):
+        pytest.importorskip(module, reason="install the optional realesrgan extra for checkpoint inference")
 
     source = tmp_path / "source.png"
     Image.new("RGB", (8, 6), (30, 90, 150)).save(source)

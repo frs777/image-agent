@@ -116,10 +116,18 @@
       "condition": "Plugin manifests and skill sources are valid; a newly built package from current source matches the package inventory and passes structural checks. Existing stale untracked ZIP remains untouched.",
       "evidence_class": "local",
       "target": "Linux repository",
-      "status": "pending",
-      "evidence": [],
-      "next_action": "Implement and verify acceptance gate: Plugin manifests and skill sources are valid; a newly built package from current source matches the package inventory and passes structural checks. Existing stale untracked ZIP remains untouched.",
-      "reason": ""
+      "status": "verified",
+      "evidence": [
+        {
+          "path": ".agents/evidence/2026-12-07-plugin-package-parity.md",
+          "sha256": "sha256:3462566cca6a2cdab04ecabdd40262a4a052a9af290b81ae05a0c2cfc92787ec",
+          "checked_on": "2026-12-07",
+          "target": "Linux repository",
+          "revision": 1
+        }
+      ],
+      "next_action": "",
+      "reason": "Current source manifests and skill parse; a fresh deterministic root-level archive matches all six source files byte-for-byte; live delegator dry-run returned a valid protocol v1 envelope. Existing stale untracked ZIP was read-only and left untouched. Host installation/update remains separate."
     },
     {
       "id": "docs-and-ci",
@@ -127,9 +135,17 @@
       "evidence_class": "local",
       "target": "Linux repository",
       "status": "pending",
-      "evidence": [],
-      "next_action": "Implement and verify acceptance gate: Linux-only setup, CLI, model requirements, output behavior, optional Real-ESRGAN dependencies, known limits and test commands are documented; an automated Linux CI workflow runs the appropriate non-live checks.",
-      "reason": ""
+      "evidence": [
+        {
+          "path": ".agents/evidence/2026-12-07-linux-docs-and-ci.md",
+          "sha256": "sha256:472d9e35b006efee8ac7675303100e058b3af10fb0fe8bc6227ea993724f5830",
+          "checked_on": "2026-12-07",
+          "target": "Linux repository",
+          "revision": 1
+        }
+      ],
+      "next_action": "After an owner-approved remote/PR action, observe the GitHub Actions workflow on the hosted runner and resolve any runner-specific failures. No remote is currently configured and no push was authorized.",
+      "reason": "Linux README, model qualification, acceptance scope and TODO classification are updated. CI workflow parses and equivalent local checks pass, but hosted execution is unverified because there is no remote and no push/PR authorization."
     },
     {
       "id": "local-realesrgan-cli-acceptance",

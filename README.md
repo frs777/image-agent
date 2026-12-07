@@ -1,6 +1,6 @@
 # Image Agent
 
-Lokalny, model-agnostic agent graficzny z podstawowym interfejsem CLI. Interpreter używa skonfigurowanego lokalnego LLM (domyślnie Qwen w bieżącym środowisku testowym; Qwen nie jest wymagany ani dystrybuowany), a modele wykonawcze są wykrywane dynamicznie z Lemonade Server przez `GET /v1/models`.
+Lokalny, model-agnostic agent graficzny z podstawowym interfejsem CLI. Interpreter używa skonfigurowanego lokalnego LLM (domyślnie Qwen w bieżącym środowisku testowym; Qwen nie jest wymagany ani dystrybuowany), a modele wykonawcze są wykrywane dynamicznie z Lemonade Server przez `GET /v1/models`. Zakres akceptacji: `docs/acceptance-scope-linux.md`; kwalifikacja modeli: `docs/model-qualification-linux.md`.
 
 ## Instalacja — Linux
 
@@ -21,7 +21,10 @@ python -m pip install -e '.[test]'
 # lokalny Real-ESRGAN v3 (`-r` / local.realesrgan_v3)
 python -m pip install -e '.[realesrgan]'
 
-# oba zestawy
+# narzędzia deweloperskie (testy, lint, budowanie wheel)
+python -m pip install -e '.[test,lint,build]'
+
+# testy oraz lokalny Real-ESRGAN
 python -m pip install -e '.[test,realesrgan]'
 ```
 
@@ -95,8 +98,8 @@ PYTHONPATH=src python3 -m image_agent "Różowy pies" -m SDXL-Turbo -W 1024 -H 1
 # Samodzielny upscale istniejącego pliku:
 PYTHONPATH=src python3 -m image_agent -r 2x
 PYTHONPATH=src python3 -m image_agent "Wygeneruj plakat retro" --json
-# Tymczasowy wybór LLM interpretera po nazwie/początku ID z katalogu Lemonade:
-PYTHONPATH=src python3 -m image_agent "Wygeneruj różowego psa" --llm Bonsai --dry-run
+# Tymczasowy wybór obecnie zakwalifikowanego LLM interpretera:
+PYTHONPATH=src python3 -m image_agent "Wygeneruj różowego psa" --llm Qwen2.5-1.5B-Instruct-GGUF-Q6_K --dry-run
 # Lista pobranych modeli chat dostępnych jako interpreter:
 PYTHONPATH=src python3 -m image_agent --list-llm
 ```
@@ -105,7 +108,7 @@ Uruchomienie CLI bez argumentów w terminalu otwiera interaktywny kreator genero
 
 W trybie nieinteraktywnym CLI nie uruchamia kreatora ani nie czeka na wejście; zwraca `status=needs_selection`, listę `available_models` i kod wyjścia `3`, jeśli trzeba wybrać model. Wybór można przekazać jawnie przez `--model ID`.
 
-Opcje generowania: `--width` (`-w`/`-W`) i `--height` (`-H`) muszą występować razem; dostępne są też `--model` (`-m`), `--steps` (`-n`), `--cfg-scale` (`-c`), `--seed` (`-s`), `--output` (`-o`), `--json` (`-j`) oraz `--dry-run` (`-d`). Dla lokalnego Real-ESRGAN v3 `-dn`/`--denoise-strength` ustawia siłę odszumiania od 0 do 1 (domyślnie 0.5) i wymaga flagi `-r`. Interpreter ma oddzielną opcję `--llm NAZWA`, która wybiera model chat z Lemonade wyłącznie dla interpretacji polecenia; nie zmienia modelu generowania obrazu wskazywanego przez `--model`. `--llm` przyjmuje pełne ID lub jednoznaczny początek ID (np. `Bonsai` → `Bonsai-4B-gguf`). W razie niejednoznaczności lub braku modelu chat agent zgłasza błąd i podaje pasujące/dostępne ID. `--list-llm` wypisuje pobrane modele oznaczone przez Lemonade jako `chat`. Pomoc jest dostępna przez `--help` lub `-h`. Aplikacja sprawdza je względem `recipe_options` wybranego modelu. Nieobsługiwana opcja kończy się czytelnym błędem — nie jest po cichu pomijana. W aktualnym lokalnym katalogu SD-Turbo i SDXL-Turbo deklarują `width`, `height`, `steps` i `cfg_scale`, ale nie deklarują `seed`; dlatego `--seed` dla tych dwóch modeli jest obecnie odrzucany. `--output` wskazuje docelowy plik; bez niego używany jest domyślny katalog wynikowy.
+Opcje generowania: `--width` (`-w`/`-W`) i `--height` (`-H`) muszą występować razem; dostępne są też `--model` (`-m`), `--steps` (`-n`), `--cfg-scale` (`-c`), `--seed` (`-s`), `--output` (`-o`), `--json` (`-j`) oraz `--dry-run` (`-d`). Dla lokalnego Real-ESRGAN v3 `-dn`/`--denoise-strength` ustawia siłę odszumiania od 0 do 1 (domyślnie 0.5) i wymaga flagi `-r`. Interpreter ma oddzielną opcję `--llm NAZWA`, która wybiera model chat z Lemonade wyłącznie dla interpretacji polecenia; nie zmienia modelu generowania obrazu wskazywanego przez `--model`. `--llm` przyjmuje pełne ID lub jednoznaczny początek ID (np. `Bonsai` → `Bonsai-4B-gguf`). W razie niejednoznaczności lub braku modelu chat agent zgłasza błąd i podaje pasujące/dostępne ID. `--list-llm` wypisuje pobrane modele oznaczone przez Lemonade jako `chat`. Pomoc jest dostępna przez `--help` lub `-h`. Aplikacja sprawdza je względem `recipe_options` wybranego modelu. Nieobsługiwana opcja kończy się czytelnym błędem — nie jest po cichu pomijana. W aktualnym lokalnym katalogu SD-Turbo i SDXL-Turbo deklarują `width`, `height`, `steps` i `cfg_scale`, ale nie deklarują `seed`; dlatego `--seed` dla tych dwóch modeli jest obecnie odrzucany. Live testy generacji: SD-Turbo (model podstawowy) i SDXL-Turbo (regresja) przy żądaniu 300×480. Backend Lemonade zwracał wewnętrznie 320×512; zapisany PNG jest teraz deterministycznie dopasowywany do jawnie żądanych 300×480. SDXL-Base-1.0 jest widoczny w katalogu i przechodzi dry-run routingu, ale nie był generowany live w bieżącym teście ze względu na dostępny budżet pamięci. `--output` wskazuje docelowy plik; bez niego używany jest domyślny katalog wynikowy.
 
 ## Flagi przetwarzania obrazu
 
@@ -153,10 +156,12 @@ Model interpretera jest ustawiany trwale w pliku `~/.config/image-agent/configur
 
 ```toml
 [interpreter]
-model = "Bonsai"
+model = "Qwen2.5-1.5B-Instruct-GGUF-Q6_K"
 ```
 
-Wartość `model` może być pełnym ID modelu Lemonade albo jednoznacznym początkiem ID. Program wyszukuje wyłącznie pobrane modele z etykietą `chat` i przekazuje do API ich kanoniczne ID. W aktualnym katalogu `Bonsai` wskazuje jednoznacznie na `Bonsai-4B-gguf`. Aby sprawdzić dostępne modele, uruchom `image-agent --list-llm`. Tymczasowa opcja `--llm NAZWA` ma pierwszeństwo nad plikiem konfiguracyjnym dla pojedynczego uruchomienia; nie zapisuje zmian do pliku.
+Wartość `model` może być pełnym ID modelu Lemonade albo jednoznacznym początkiem ID. Program wyszukuje wyłącznie pobrane modele z etykietą `chat` i przekazuje do API ich kanoniczne ID. Aby sprawdzić dostępne modele, uruchom `image-agent --list-llm`. Tymczasowa opcja `--llm NAZWA` ma pierwszeństwo nad plikiem konfiguracyjnym dla pojedynczego uruchomienia; nie zapisuje zmian do pliku.
+
+**Uwaga o kwalifikacji:** etykieta Lemonade `chat` potwierdza dostępność API czatu, ale nie jakość semantyczną dla Image Agent. W bieżących testach tylko `Qwen2.5-1.5B-Instruct-GGUF-Q6_K` przeszedł pełny zestaw live. Qwen3-0.6B i Bonsai potrafiły zmienić obiekt/kolor polecenia; TranslatePsy nie został zakwalifikowany. Modele te pozostają wybieralne, ale nie należy zakładać równoważnej jakości. Macierz wyników: `docs/model-qualification-linux.md`.
 
 Jeśli plik nie istnieje, używany jest dotychczasowy domyślny model `Qwen2.5-1.5B-Instruct-GGUF-Q6_K`. Nie trzeba ustawiać zmiennej `IMAGE_AGENT_INTERPRETER_MODEL`.
 
@@ -176,14 +181,20 @@ Agent nie pobiera modeli, nie uruchamia ani nie restartuje serwera i nie zmienia
 
 Projektowy subagent znajduje się w `.opencode/agents/image-agent.md`. OpenCode V2 wykrywa agentów Markdown w `.opencode/agents/`. Agent nie ustawia własnego modelu OpenCode — dziedziczy model sesji. Interpreter aplikacji używa lokalnego modelu chat skonfigurowanego w `~/.config/image-agent/configure` (lub nadpisanego przez `--llm`); nie jest związany z rodziną Qwen.
 
-## Testy
+## Testy i kontrole jakości
 
 ```bash
-python3 -m pytest -q
+python3 -m pytest -q -rs -p no:cacheprovider
+ruff check src tests
+ruff check --select S src/image_agent
 python3 -m compileall -q src tests
+(cd project-os && python3 -m pytest -q -p no:cacheprovider)
+python3 -B project-os/scripts/project_os.py check --target "$PWD"
 ```
 
-Testy integracyjne z prawdziwym Lemonade są domyślnie pomijane. Uruchamiają się po jawnym ustawieniu `IMAGE_AGENT_LIVE_TESTS=1`; nie pobierają modeli. Przed ich uruchomieniem Lemonade musi odpowiadać na `127.0.0.1:13305`.
+Testy inferencji lokalnego Real-ESRGAN wymagają extra `.[realesrgan]`; bez niego trzy testy checkpointów są pomijane, a testy kontraktu bazowego CLI nadal działają. Testy integracyjne z prawdziwym Lemonade są domyślnie pomijane. Uruchamiają się po jawnym ustawieniu `IMAGE_AGENT_LIVE_TESTS=1`; nie pobierają modeli. Przed ich uruchomieniem Lemonade musi odpowiadać na `127.0.0.1:13305`.
+
+Workflow Linux CI znajduje się w `.github/workflows/ci-linux.yml`. Job podstawowy uruchamia testy, Ruff, build wheel i Project OS bez Lemonade. Osobny job sprawdza lokalny Real-ESRGAN z opcjonalnymi zależnościami. Live testy Lemonade nie są uruchamiane w CI.
 
 ## AI upscale — lokalny Real-ESRGAN v3
 
@@ -228,4 +239,14 @@ Dotychczasowy `UpscaleAdapter` Lemonade pozostaje dostępny dla operacji kierowa
 
 - Kompresja obsługuje wyjście PNG/JPEG/WEBP. Zachowuje wymiary; PNG może redukować paletę, JPEG/WEBP testują kolejne poziomy jakości.
 - Domyślny katalog wynikowy: `/home/frs/Obrazy/lemonade`; jawna ścieżka w poleceniu nadpisuje tylko domyślną lokalizację dla danego zadania.
-- Interpreter Qwen2.5 przeszedł aktualną serię live: 11/11 testów semantycznych i ochrony przed prompt injection. Dodano deterministyczną korektę dla jawnego polecenia utworzenia kopii w podanym formacie i miejscu. CLI zweryfikowano na żywym modelu w dry-run oraz rzeczywistą konwersją PNG→JPEG z kontrolą pliku wynikowego i SHA-256 źródła.
+- **Kwalifikacja LLM:** Qwen2.5-1.5B jest obecnie jedynym modelem interpretera zakwalifikowanym pełnym live zestawem. Inne modele oznaczone `chat` są wykrywane i wybieralne, ale mogą błędnie interpretować obiekty/kolory lub pomijać szczegóły. Szczegóły w `docs/model-qualification-linux.md`.
+- **Limit pamięci obrazów (F-005):** aplikacja nie ma jeszcze wspólnego górnego limitu wymiarów/liczby pikseli. Bardzo duże obrazy lub żądane rozmiary mogą zużywać nadmierną ilość pamięci. Limit pozostaje do ustalenia i wdrożenia; nie traktuj obecnego CLI jako zabezpieczonego dla dowolnie dużych plików.
+- **SVG:** wejście SVG nie jest obsługiwane przez bieżący pipeline Pillow/Real-ESRGAN. Przed użyciem należy zrasteryzować SVG do PNG.
+- **SDXL-Base-1.0:** model jest pobrany i rozpoznawany przez router, ale nie ma potwierdzonego live generowania w tym środowisku. SDXL-Turbo jest backendem regresyjnym, SD-Turbo modelem głównego testu.
+- **Interaktywny Real-ESRGAN CLI:** lokalne checkpointy 2×/3×/4× przechodzą testy inferencji, ale kreator TTY dla połączonego `-r -f` nie został zweryfikowany w środowisku bez dostępnego terminala graficznego.
+- **Instalacja:** instrukcje Linux i metadane wheel są sprawdzone, ale czysta instalacja w venv nie została wykonana w ramach tego audytu. Nie instalowano pakietów w środowisku użytkownika.
+- **Dystrybucja:** hostowa instalacja/aktualizacja pluginu, publiczny release i publikacja nie zostały wykonane.
+
+## CI Linux
+
+Workflow `.github/workflows/ci-linux.yml` uruchamia testy bez Lemonade, lint, build wheel i Project OS na Ubuntu. Osobny job opcjonalny instaluje extra `realesrgan` na runnerze CI i testuje lokalne checkpointy. Live Lemonade testy nie są uruchamiane w CI i wymagają osobnego środowiska.

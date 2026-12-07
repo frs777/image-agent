@@ -84,6 +84,8 @@
 
 ### Task 7 — Plugin source and package parity
 
+**Status:** source/package parity verified. Evidence: `.agents/evidence/2026-12-07-plugin-package-parity.md`; fresh six-file archive matches source byte-for-byte and live delegator dry-run protocol passes. Existing untracked ZIP remains untouched; host installation/update is not authorized.
+
 **Files:** `image-agent-delegator/`, plugin manifests, packaging script/docs, and a new generated artifact path if required.
 
 - Validate all manifests and skill references against the current CLI/delegator contract.
@@ -92,6 +94,8 @@
 - Actual host installation/update remains outside scope without separate approval.
 
 ### Task 8 — Documentation and Linux CI
+
+**Status:** documentation and workflow definition verified locally; hosted CI execution remains pending because no remote is configured and push/PR is not authorized. Evidence: `.agents/evidence/2026-12-07-linux-docs-and-ci.md`.
 
 **Files:** `README.md`, relevant docs/specs, and a new Linux CI workflow under `.github/workflows/`.
 
