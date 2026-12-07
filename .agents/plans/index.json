@@ -1,16 +1,11 @@
 {
-  "active_plan": "004",
-  "execution_state": "running",
+  "active_plan": null,
+  "execution_state": "idle",
   "legacy_closed": {},
   "legacy_uncontracted": [],
   "next_id": 5,
   "plans": [
     {
-      "id": "001",
-      "status": "done",
-      "path": ".agents/plans/001-project-os-baseline.md",
-      "outcome": "Complete the Project OS baseline context and verification for image-agent without application or runtime changes.",
-      "contract_path": ".agents/plans/001-project-os-baseline.json",
       "completion": {
         "closed_on": "2026-12-06",
         "contract_sha256": "sha256:9f74faaddcc8e1ad99726336b3164fed30b30cf4ac80b3aeb1f4c020d27659cb",
@@ -27,14 +22,14 @@
           }
         ],
         "revision": 1
-      }
+      },
+      "contract_path": ".agents/plans/001-project-os-baseline.json",
+      "id": "001",
+      "outcome": "Complete the Project OS baseline context and verification for image-agent without application or runtime changes.",
+      "path": ".agents/plans/001-project-os-baseline.md",
+      "status": "done"
     },
     {
-      "id": "002",
-      "status": "done",
-      "path": ".agents/plans/002-output-copy.md",
-      "outcome": "Create a safe secondary copy in the configured output directory whenever an explicit output path is outside it, without overwriting existing files.",
-      "contract_path": ".agents/plans/002-output-copy.json",
       "completion": {
         "closed_on": "2026-12-06",
         "contract_sha256": "sha256:fb1b35849a85a664309415d750dd22132af9be8b0a9c06e8a384e2586b81e43e",
@@ -51,14 +46,14 @@
           }
         ],
         "revision": 1
-      }
+      },
+      "contract_path": ".agents/plans/002-output-copy.json",
+      "id": "002",
+      "outcome": "Create a safe secondary copy in the configured output directory whenever an explicit output path is outside it, without overwriting existing files.",
+      "path": ".agents/plans/002-output-copy.md",
+      "status": "done"
     },
     {
-      "id": "003",
-      "status": "done",
-      "path": ".agents/plans/003-initial-commit.md",
-      "outcome": "Produce a reviewed, owner-approved exact initial-commit file set and only stage explicitly approved paths.",
-      "contract_path": ".agents/plans/003-initial-commit.json",
       "completion": {
         "closed_on": "2026-12-06",
         "contract_sha256": "sha256:c3b0b1c20d79450e5a364732e2a907e29ec526f0412c0f0517a2e7e44863c9ff",
@@ -91,14 +86,40 @@
           }
         ],
         "revision": 1
-      }
+      },
+      "contract_path": ".agents/plans/003-initial-commit.json",
+      "id": "003",
+      "outcome": "Produce a reviewed, owner-approved exact initial-commit file set and only stage explicitly approved paths.",
+      "path": ".agents/plans/003-initial-commit.md",
+      "status": "done"
     },
     {
+      "completion": {
+        "closed_on": "2026-12-07",
+        "contract_sha256": "sha256:0d26a7b5e49662ec3050b0141f63d7028332d2c280d51754f7417b88ffa7ea62",
+        "evidence": [
+          {
+            "path": ".agents/evidence/2026-12-06-svg-and-whitespace.md",
+            "sha256": "sha256:86053863fac8d43dbe8416b7a0c88092d3be3f42e0164cca6c9d8c122b7f8903"
+          },
+          {
+            "path": ".agents/evidence/2026-12-07-plan004-completion.md",
+            "sha256": "sha256:e61b2b17324ef0edba0aa9671d350e301e550c093f95e8ff5a0bdfb323ffa28b"
+          }
+        ],
+        "requests": [
+          {
+            "id": "R-006",
+            "sha256": "sha256:4d9686eeeb7f9ad6a5ecb828d34cfc1fbaa6bd5e395d2579cf5ac20b281cbdb6"
+          }
+        ],
+        "revision": 2
+      },
+      "contract_path": ".agents/plans/004-svg-and-whitespace.json",
       "id": "004",
-      "status": "active",
-      "path": ".agents/plans/004-svg-and-whitespace.md",
       "outcome": "Verify SVG input compatibility and remove only the reported whitespace defects from the approved staged file set.",
-      "contract_path": ".agents/plans/004-svg-and-whitespace.json"
+      "path": ".agents/plans/004-svg-and-whitespace.md",
+      "status": "done"
     }
   ],
   "schema_version": 2

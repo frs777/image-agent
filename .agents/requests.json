@@ -87,12 +87,12 @@
       "origin_plan": null,
       "target_plan": "004",
       "relation": "independent",
-      "status": "integrated",
+      "status": "implemented",
       "gate_ids": [
         "svg-capability-assessment",
         "whitespace-cleanup"
       ],
-      "decision": "SVG input is not supported by the current Pillow-based pipeline or Real-ESRGAN adapter; the source probe confirmed UnidentifiedImageError and no registered .svg extension. Whitespace-only cleanup was applied to the four flagged files. Re-staging is pending because README.md is evidence for F-001 and Project OS requires preserving its original bytes in a content-addressed snapshot; awaiting owner approval for original path/hash README.md / sha256:5e43235480c80fa1c8e88600f16b8d90589d4a6f8da9e49232ec2470652e1f54."
+      "decision": "Implemented and verified in plan 004. SVG is not accepted by the current Pillow-based pipeline or Real-ESRGAN adapter; the runtime probe returned UnidentifiedImageError and Pillow has no registered .svg extension. Whitespace-only corrections were made to the four requested files, re-staged with explicit owner approval, and git diff --cached --check passed before commit. Final git show --format= --check HEAD passed. The original README proof bytes are preserved at .agents/evidence/finding-proof-snapshots/5e43235480c80fa1c8e88600f16b8d90589d4a6f8da9e49232ec2470652e1f54.bin with the approved SHA-256. No SVG support or application behavior was changed; no push was performed. Evidence: .agents/evidence/2026-12-07-plan004-completion.md."
     }
   ]
 }

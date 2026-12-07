@@ -1,26 +1,19 @@
 # Plan 004: SVG compatibility and staged whitespace cleanup
 
-## Baseline and scope
+## Outcome
 
-The initial private-repository file set is staged. A previous `git diff --cached --check` reported whitespace-only issues in `README.md`, `docs/specs/2026-11-22-image-agent-research-and-architecture.md`, `image4.svg` and `src/image_agent/normalization.py`.
+Completed on 2026-12-07. The current image-agent pipeline and Real-ESRGAN adapter do not accept SVG input: source paths are opened through Pillow and no SVG rasterization stage exists. A runtime probe returned `PIL.UnidentifiedImageError`, and `.svg` is not a registered Pillow extension. SVG must be rasterized externally to a supported raster format before processing. No SVG support or image-processing behavior was added or changed.
 
-The user asks whether the bundled Real-ESRGAN models support SVG and requests whitespace cleanup. Source inspection and a Pillow runtime probe confirm SVG is not supported as input; no rasterizer is present. The reported whitespace issues were corrected without changing non-whitespace content. This outcome does not add SVG support or change image-processing behavior.
+The reported whitespace defects were corrected in exactly four files: `README.md`, `docs/specs/2026-11-22-image-agent-research-and-architecture.md`, `image4.svg` and `src/image_agent/normalization.py`. The exact paths were re-staged after explicit owner approval; `git diff --cached --check` passed before commit. The work is committed in `19cc898` (`chore: prepare image-agent repository`) and `fea9a01` (`chore: clean snapshot whitespace checks`). Final `git show --format= --check HEAD` passed.
 
-## Implementation and interfaces
+## Evidence preservation
 
-1. Inspect the Real-ESRGAN adapter, image input paths, dependencies and documentation for SVG parsing or rasterization.
-2. Record whether SVG can be used as input by the current pipeline.
-3. Remove trailing spaces and redundant blank lines at EOF in only the four reported files.
-4. Pending: after separate explicit owner authorization, restage only the four files listed below and verify the cached whitespace check and Git status. Do not commit or push.
+`README.md` was proof for verified finding F-001 with original SHA-256 `5e43235480c80fa1c8e88600f16b8d90589d4a6f8da9e49232ec2470652e1f54`. After explicit owner approval, the original bytes were recovered from the Git index and preserved at `.agents/evidence/finding-proof-snapshots/5e43235480c80fa1c8e88600f16b8d90589d4a6f8da9e49232ec2470652e1f54.bin`; the archive digest matches exactly. The finding proof hash was not repinned. `.gitattributes` treats these byte-preserving `.bin` snapshots as binary.
 
-## Decisions and revisions
+## Scope and constraints
 
-- Controlling request: R-006.
-- Real-ESRGAN model weights are raster-image checkpoints; any SVG input would require a separate rasterization stage.
-- Do not install dependencies, add SVG support, alter SVG drawing content, create a commit or push.
-- `README.md` is also evidence for verified finding F-001, with original SHA-256 `5e43235480c80fa1c8e88600f16b8d90589d4a6f8da9e49232ec2470652e1f54`. Its whitespace-only cleanup changed those evidence bytes. On 2026-12-07 the owner approved preserving that exact original path/hash. The original bytes were recovered from the Git index and preserved at `.agents/evidence/finding-proof-snapshots/5e43235480c80fa1c8e88600f16b8d90589d4a6f8da9e49232ec2470652e1f54.bin`; the archive SHA-256 matches the approved digest. The helper-owned F-001 proof hash was not repinned. The Project OS structural check now passes.
-- The whitespace-cleanup gate remains pending: the four working-tree edits have not been re-staged and `git diff --cached --check` has not yet been rerun. Restaging is not included in the current authorization. The four exact paths are `README.md`, `docs/specs/2026-11-22-image-agent-research-and-architecture.md`, `image4.svg` and `src/image_agent/normalization.py`.
+No dependencies, models, runtime configuration, SVG features, or application behavior were changed. No remote was configured and no push, publication, or deployment occurred. The intentionally excluded `image-agent-delegator.zip` remains untracked.
 
-## Acceptance and next action
+## Acceptance
 
-The adjacent JSON contract owns acceptance. Evidence records the source-based SVG conclusion, whitespace-only working-tree cleanup and approved historical README proof snapshot. The remaining staged whitespace check is pending separate owner authorization. No commit or push is authorized.
+All plan 004 gates are verified. See `.agents/evidence/2026-12-07-plan004-completion.md` and the adjacent JSON contract (revision 2).

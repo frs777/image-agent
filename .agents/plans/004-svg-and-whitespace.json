@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "plan_id": "004",
-  "revision": 1,
+  "revision": 2,
   "gates": [
     {
       "id": "svg-capability-assessment",
@@ -15,7 +15,7 @@
           "sha256": "sha256:86053863fac8d43dbe8416b7a0c88092d3be3f42e0164cca6c9d8c122b7f8903",
           "checked_on": "2026-12-06",
           "target": "repository",
-          "revision": 1
+          "revision": 2
         }
       ],
       "next_action": "",
@@ -24,12 +24,20 @@
     {
       "id": "whitespace-cleanup",
       "condition": "Only trailing whitespace and excess blank lines at EOF reported by git diff --cached --check are corrected in the four named files; no substantive content or SVG artwork changes occur; staged whitespace check passes.",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": ".agents/evidence/2026-12-07-plan004-completion.md",
+          "sha256": "sha256:e61b2b17324ef0edba0aa9671d350e301e550c093f95e8ff5a0bdfb323ffa28b",
+          "checked_on": "2026-12-07",
+          "target": "repository",
+          "revision": 2
+        }
+      ],
       "evidence_class": "local",
       "target": "repository",
-      "status": "pending",
-      "next_action": "Await separate explicit owner authorization to re-stage only README.md, docs/specs/2026-11-22-image-agent-research-and-architecture.md, image4.svg and src/image_agent/normalization.py; then run git diff --cached --check and inspect Git status. Do not commit or push.",
-      "reason": "The owner-approved original README.md bytes are now preserved in .agents/evidence/finding-proof-snapshots/5e43235480c80fa1c8e88600f16b8d90589d4a6f8da9e49232ec2470652e1f54.bin and Project OS check passes. The four whitespace-only working-tree edits remain unstaged; the required staged whitespace check is therefore still pending and restaging has not been authorized in this step."
+      "status": "verified",
+      "next_action": "",
+      "reason": ""
     }
   ]
 }
