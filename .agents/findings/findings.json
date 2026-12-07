@@ -90,8 +90,29 @@
       "resolution": "The live test now checks semantic fields and grammar rather than an exact sentence. The system prompt explicitly requires natural grammatical English and a/an agreement. A narrow deterministic normalizer corrects only `a old` to `an old` for generate prompts and leaves other operations/wording unchanged. The tram live case passed three consecutive runs; the full Qwen live suite passed 12 tests; default suite passed 304 tests with 14 opt-in live skips. Evidence: .agents/evidence/2026-12-07-f003-interpreter-prompt-fixed.md.",
       "status": "verified",
       "title": "Live Qwen interpreter regression test fails on exact prompt wording"
+    },
+    {
+      "cause": "Lemonade's `chat` label establishes chat API capability, not instruction-following quality, semantic fidelity or reliability for the Image Agent's structured intent contract. The current CLI lists all downloaded chat-labelled models as selectable.",
+      "evidence": [
+        ".agents/evidence/2026-12-07-model-capability-independence.md"
+      ],
+      "id": "F-004",
+      "impact": "Selecting some downloaded chat-labelled models can silently change visual content, causing the generated image to differ materially from the user's request even though the CLI and JSON schema complete successfully.",
+      "observation": "For the same request for a blue geometric bird, Qwen3-0.6B returned `A blue geometric red fox on a white background`; Bonsai-4B-gguf returned `A white geometric bird flying in the sky`. The configured Qwen2.5 model returned `A blue geometric bird on a white background`. All models were selected through the CLI and completed dry-run without generating files.",
+      "priority": "medium",
+      "project_os_finding_proof": {
+        "capture_input_sha256": "sha256:faf475774ba7b4785a50d1627ee887921180f548c886802139cd16c1cbe007fa",
+        "evidence_sha256": {
+          ".agents/evidence/2026-12-07-model-capability-independence.md": "sha256:7eb9994764881b2c024c2146bf82b011c6bfa50841caf714960cc195a5af38aa"
+        },
+        "owner": "engineering-project-os",
+        "schema_version": 1
+      },
+      "required_check": "Define and document an interpreter qualification policy. Keep the distinction between API-capable and semantically qualified models explicit; test any additional model against operation, path, numeric and image-scene semantics before describing it as equivalent to the configured default.",
+      "status": "confirmed",
+      "title": "Chat-capable Lemonade models are not all semantically qualified as Image Agent interpreters"
     }
   ],
-  "next_id": 4,
+  "next_id": 5,
   "schema_version": 1
 }

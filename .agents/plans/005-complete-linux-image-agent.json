@@ -44,20 +44,36 @@
       "condition": "All seven supported operations (generate, upscale, resize, convert, palette, compress, inspect) work through the Python CLI, report verified outputs and never overwrite existing files.",
       "evidence_class": "local",
       "target": "Linux repository and runtime",
-      "status": "pending",
-      "evidence": [],
-      "next_action": "Implement and verify acceptance gate: All seven supported operations (generate, upscale, resize, convert, palette, compress, inspect) work through the Python CLI, report verified outputs and never overwrite existing files.",
-      "reason": ""
+      "status": "verified",
+      "evidence": [
+        {
+          "path": ".agents/evidence/2026-12-07-cli-operation-matrix.md",
+          "sha256": "sha256:ef44066f3bf3b24295370486ae20c9433c2d318a2ea9d7bae5aad7b37e73587a",
+          "checked_on": "2026-12-07",
+          "target": "Linux repository and runtime",
+          "revision": 1
+        }
+      ],
+      "next_action": "",
+      "reason": "All seven operations were exercised through the Python CLI with Qwen interpretation. Focused output-safety and CLI regression suite passed 63 tests; full application suite passed 307 tests."
     },
     {
       "id": "model-capability-independence",
       "condition": "Model discovery and routing use live capability metadata, do not assume one hard-coded generator or interpreter model, and produce clear behavior when a capability/model is unavailable.",
       "evidence_class": "local",
       "target": "Linux Lemonade runtime",
-      "status": "pending",
-      "evidence": [],
-      "next_action": "Implement and verify acceptance gate: Model discovery and routing use live capability metadata, do not assume one hard-coded generator or interpreter model, and produce clear behavior when a capability/model is unavailable.",
-      "reason": ""
+      "status": "verified",
+      "evidence": [
+        {
+          "path": ".agents/evidence/2026-12-07-model-capability-independence.md",
+          "sha256": "sha256:7eb9994764881b2c024c2146bf82b011c6bfa50841caf714960cc195a5af38aa",
+          "checked_on": "2026-12-07",
+          "target": "Linux Lemonade runtime",
+          "revision": 1
+        }
+      ],
+      "next_action": "",
+      "reason": "Live catalog discovery, dynamic interpreter/generator selection, automatic SD-Turbo selection and clear unknown-model errors are verified. F-004 records that chat-labelled alternate LLMs are not necessarily semantically qualified; only configured Qwen2.5 passed current live semantic checks. SDXL-Base is route-verified but not live-generated due memory headroom."
     },
     {
       "id": "linux-dependency-reproducibility",
@@ -65,9 +81,17 @@
       "evidence_class": "local",
       "target": "Linux repository",
       "status": "pending",
-      "evidence": [],
-      "next_action": "Implement and verify acceptance gate: Required and optional Linux dependencies for base CLI and local Real-ESRGAN are declared/documented separately; a clean-environment installation procedure is reproducible without installing anything during this task.",
-      "reason": ""
+      "evidence": [
+        {
+          "path": ".agents/evidence/2026-12-07-linux-dependency-contract.md",
+          "sha256": "sha256:8268158e9cd266ee1079aa03eec012f0d1ae1c368d47a5fe5d400d1b4401a75e",
+          "checked_on": "2026-12-07",
+          "target": "Linux repository",
+          "revision": 1
+        }
+      ],
+      "next_action": "Await separate explicit approval to create a disposable Linux venv and run pip installation of the base and optional extras; installation is not authorized by the current project boundaries.",
+      "reason": "Dependency declarations, optional import isolation, error messaging, README installation procedure and wheel metadata/build are verified. A clean-environment installation was deliberately not run because package installation requires separate approval."
     },
     {
       "id": "quality-security",

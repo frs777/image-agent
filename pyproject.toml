@@ -14,6 +14,11 @@ image-agent = "image_agent.cli:main"
 
 [project.optional-dependencies]
 test = ["pytest==9.2.0"]
+realesrgan = [
+    "torch>=2.15,<3",
+    "numpy>=2.5,<3",
+    "opencv-python-headless>=5.1,<6",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]

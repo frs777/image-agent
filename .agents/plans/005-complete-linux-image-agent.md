@@ -43,6 +43,8 @@
 
 ### Task 3 — CLI operation acceptance
 
+**Status:** verified. Evidence: `.agents/evidence/2026-12-07-cli-operation-matrix.md`; all seven operations exercised through the CLI, 63 focused safety/CLI tests passed.
+
 **Files:** existing CLI/application/adapters and their unit/integration tests; `.agents/evidence/`.
 
 - Verify generate, upscale, resize, convert, palette, compress and inspect through `python -m image_agent`, with Qwen interpretation for natural-language requests.
@@ -50,6 +52,8 @@
 - Keep Lemonade AI upscale and local Real-ESRGAN v3 as distinct adapters; test each separately.
 
 ### Task 4 — Model discovery and capability routing
+
+**Status:** discovery/routing verified. Evidence: `.agents/evidence/2026-12-07-model-capability-independence.md`. F-004 remains confirmed: Lemonade `chat` capability does not guarantee semantic quality; Qwen3-0.6B and Bonsai changed the requested scene. SDXL-Base was route-tested only, not loaded for generation due current memory headroom.
 
 **Files:** `src/image_agent/catalog.py`, `models.py`, `router.py`, `config.py`, and relevant tests/docs as evidence requires.
 
@@ -59,6 +63,8 @@
 - Do not download models or change persistent model/configuration state.
 
 ### Task 5 — Linux dependency and installation contract
+
+**Status:** declarations, optional import isolation, wheel metadata/build and README instructions verified. Evidence: `.agents/evidence/2026-12-07-linux-dependency-contract.md`. Clean-venv `pip install` remains pending separate owner approval; no packages were installed.
 
 **Files:** `pyproject.toml`, `README.md`, and installation documentation.
 

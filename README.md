@@ -2,6 +2,33 @@
 
 Lokalny, model-agnostic agent graficzny z podstawowym interfejsem CLI. Interpreter używa skonfigurowanego lokalnego LLM (domyślnie Qwen w bieżącym środowisku testowym; Qwen nie jest wymagany ani dystrybuowany), a modele wykonawcze są wykrywane dynamicznie z Lemonade Server przez `GET /v1/models`.
 
+## Instalacja — Linux
+
+Projekt obsługuje obecnie Linux i wymaga Python 3.14.x. Podstawowy CLI potrzebuje tylko Pillow; Lemonade Server i pobrane modele są osobnym runtime i nie są instalowane ani uruchamiane przez Image Agent.
+
+```bash
+python3.14 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
+```
+
+Dodatkowe grupy zależności:
+
+```bash
+# testy
+python -m pip install -e '.[test]'
+
+# lokalny Real-ESRGAN v3 (`-r` / local.realesrgan_v3)
+python -m pip install -e '.[realesrgan]'
+
+# oba zestawy
+python -m pip install -e '.[test,realesrgan]'
+```
+
+`realesrgan` jest opcjonalny: zawiera PyTorch, NumPy i OpenCV headless. Nie jest potrzebny do generowania przez Lemonade ani do lokalnych operacji Pillow (resize, convert, palette, compress, inspect). W środowisku GPU dobierz wariant PyTorch zgodny z akceleratorem; extra określa zakres wersji, ale nie instaluje sterowników ani nie konfiguruje GPU. W Arch Linux systemowy pakiet `python-opencv` może dostarczać moduł `cv2`; w odizolowanym venv użyj extra pip.
+
+Instalacja Image Agent nie pobiera wag Real-ESRGAN ani modeli Lemonade. Wagi `models/realesrgan/` muszą być już obecne. Brak opcjonalnych pakietów nie blokuje importu ani uruchomienia podstawowego CLI; próba lokalnego upscale bez nich kończy się czytelnym błędem zależności.
+
 ## Obsługiwane operacje
 
 - `generate` — generowanie obrazu przez Lemonade Images API.

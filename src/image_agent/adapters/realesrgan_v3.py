@@ -9,7 +9,6 @@ from PIL import Image
 
 from ..storage import OutputWriter
 
-
 MODEL_ID = "realesr-general-x4v3"
 
 
@@ -163,7 +162,7 @@ class RealESRGANV3Upscaler:
             import torch
         except ImportError as exc:
             raise RuntimeError(
-                "Local Real-ESRGAN v3 requires the existing Python packages torch and opencv-python"
+                "Local Real-ESRGAN v3 requires optional Python packages torch, numpy and opencv-python-headless"
             ) from exc
         return torch, np, cv2
 
