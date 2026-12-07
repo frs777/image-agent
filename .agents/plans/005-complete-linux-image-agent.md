@@ -43,12 +43,14 @@
 
 ### Task 3 — CLI operation acceptance
 
-**Status:** verified. Evidence: `.agents/evidence/2026-12-07-cli-operation-matrix.md`; all seven operations exercised through the CLI, 63 focused safety/CLI tests passed.
+**Status:** verified. Evidence: `.agents/evidence/2026-12-07-cli-operation-matrix.md` and `.agents/evidence/2026-12-07-single-pass-upscale-and-zero-x-flow.md`; all seven operations exercised through the CLI. The follow-up suite covering CLI, application, resources and local Real-ESRGAN passed 132 tests; full suite passed 350 tests with 14 opt-in live tests skipped.
 
 **Files:** existing CLI/application/adapters and their unit/integration tests; `.agents/evidence/`.
 
 - Verify generate, upscale, resize, convert, palette, compress and inspect through `python -m image_agent`, with Qwen interpretation for natural-language requests.
 - Verify exact output format/dimensions, output paths, output-directory secondary-copy rules, numeric collision suffixes, dry-run no-write behavior and no-overwrite guarantees.
+- In the interactive standalone-file wizard, choose scaling first; for `0x`, skip output-format and source-file prompts but still display a summary and request final confirmation before exiting without file changes. For positive scaling or exact dimensions, ask for format before source path, then show the preview/summary and request final confirmation.
+- Require exactly one Real-ESRGAN inference call for each requested factor, including factors above 4x. Verify real local checkpoint output at 8x and 16x and application-level 5.5x output dimensions.
 - Keep Lemonade AI upscale and local Real-ESRGAN v3 as distinct adapters; test each separately.
 
 ### Task 4 — Model discovery and capability routing
@@ -115,6 +117,7 @@
 ## Decisions and revisions
 
 - **Contract revision 4 (R-010, 2026-12-07):** add an interactive, live-catalog LLM interpreter selection step to the generation CLI. The interpreter and image-generation model remain independent; explicit `--llm` and non-interactive/JSON operation do not prompt. Existing proof files were re-hashed and retained evidence was rebound to revision 4.
+- **R-011 (2026-12-07, same outcome):** refine the existing CLI operation acceptance gate without changing the plan outcome or gate condition. The standalone file wizard now resolves scale before asking for format/source; `0x` skips both questions but still displays a summary and asks for final confirmation before exiting without file changes. Positive scale asks for format then source and retains preview/summary plus confirmation. Every requested upscale factor is handled by one Real-ESRGAN inference call. Evidence is appended to the existing revision-4 CLI gate.
 
 - Exact output dimensions are the contract when the user explicitly supplies width and height; the backend may generate at a supported size internally, but the saved PNG must match the requested dimensions.
 - Live prompt acceptance is semantic and grammatical, not exact synonym/word-order equality. Required entities and scene attributes remain mandatory.

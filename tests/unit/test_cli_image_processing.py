@@ -5,19 +5,19 @@ from image_agent.image_ops import available_output_formats
 
 
 @pytest.mark.parametrize(
-    "preset,inference_scales",
+    "preset,outscale",
     [
-        ("2x", [2]),
-        ("3x", [3]),
-        ("4x", [4]),
-        ("8x", [4, 2]),
-        ("16x", [4, 4]),
+        ("2x", 2),
+        ("3x", 3),
+        ("4x", 4),
+        ("8x", 8),
+        ("16x", 16),
     ],
 )
-def test_upscale_preset_plan_uses_supported_realesrgan_v3_scales(preset, inference_scales):
+def test_upscale_preset_plan_uses_one_requested_output_scale(preset, outscale):
     assert upscale_preset_plan(preset) == {
         "preset": preset,
-        "inference_scales": inference_scales,
+        "outscale": outscale,
     }
 
 
@@ -154,7 +154,7 @@ def test_cli_generation_processing_dry_run_does_not_execute_generation_or_proces
 
     assert code == 0
     assert app.calls == [("Różowy pies", True, None)]
-    assert "inference_scales" in capsys.readouterr().out
+    assert "'outscale': 8.0" in capsys.readouterr().out
 
 
 
@@ -178,7 +178,7 @@ def test_standalone_resize_and_format_wizard_asks_source_only_once(monkeypatch, 
     monkeypatch.setattr("image_agent.cli.ImageApplication", lambda: app)
     monkeypatch.setattr("image_agent.cli.available_output_formats", lambda: ("PNG", "JPEG", "WEBP"))
     monkeypatch.setattr("sys.stdin", type("TTY", (), {"isatty": lambda self: True})())
-    answers = iter(["/tmp/source.png", "2", "3", "t"])
+    answers = iter(["2", "3", "/tmp/source.png", "t"])
     prompts = []
 
     def fake_input(prompt):
@@ -191,6 +191,7 @@ def test_standalone_resize_and_format_wizard_asks_source_only_once(monkeypatch, 
 
     assert code == 0
     assert sum("Plik źródłowy" in prompt for prompt in prompts) == 1
+    assert prompts.index("Wybór [0]: ") < prompts.index("Format [numer]: ") < prompts.index("Plik źródłowy: ")
     assert app.calls == [
         ("/tmp/source.png", {
             "resize_preset": "2x", "resize_dimensions": None,
@@ -205,19 +206,68 @@ def test_standalone_resize_and_format_wizard_asks_source_only_once(monkeypatch, 
 
 
 
+def test_standalone_file_wizard_skips_format_and_source_prompts_for_zero_x(monkeypatch, capsys):
+    from image_agent.cli import _interactive_file_wizard
+
+    prompts = []
+
+    answers = iter(["0", "t"])
+
+    def fake_input(prompt):
+        prompts.append(prompt)
+        return next(answers)
+
+    monkeypatch.setattr("builtins.input", fake_input)
+
+    class UnusedApplication:
+        def process_file(self, *args, **kwargs):
+            pytest.fail("0x must not start file processing")
+
+    result = _interactive_file_wizard(
+        UnusedApplication(), "__interactive__", "__interactive__", False, "PL"
+    )
+
+    assert result is False
+    assert len(prompts) == 2
+    assert "Wybór" in prompts[0]
+    assert "Czy potwierdzasz" in prompts[1]
+    assert not any("Plik źródłowy" in prompt or "Format" in prompt for prompt in prompts)
+    output = capsys.readouterr().out
+    assert "0x" in output
+    assert "Podsumowanie" in output
+
+
+def test_main_zero_x_skips_format_and_source_prompts(monkeypatch, capsys):
+    class UnusedApplication:
+        def process_file(self, *args, **kwargs):
+            pytest.fail("0x must not start file processing")
+
+    monkeypatch.setattr("image_agent.cli.ImageApplication", lambda: UnusedApplication())
+    monkeypatch.setattr("sys.stdin", type("TTY", (), {"isatty": lambda self: True})())
+    prompts = []
+
+    answers = iter(["0", "t"])
+
+    def fake_input(prompt):
+        prompts.append(prompt)
+        return next(answers)
+
+    monkeypatch.setattr("builtins.input", fake_input)
+
+    assert main(["-r", "-f", "--lang", "PL"]) == 0
+    assert len(prompts) == 2
+    assert "Wybór" in prompts[0]
+    assert "Czy potwierdzasz" in prompts[1]
+    output = capsys.readouterr().out
+    assert "format wyjściowy i plik źródłowy" in output
+    assert "Podsumowanie" in output
+
+
 def test_upscale_preset_plan_supports_custom_integer_and_fractional_factors():
-    assert upscale_preset_plan("5x") == {
-        "preset": "5x", "inference_scales": [4, 1.25],
-    }
-    assert upscale_preset_plan("6x") == {
-        "preset": "6x", "inference_scales": [4, 1.5],
-    }
-    assert upscale_preset_plan("2.5x") == {
-        "preset": "2.5x", "inference_scales": [2.5],
-    }
-    assert upscale_preset_plan("5,5x") == {
-        "preset": "5.5x", "inference_scales": [4, 1.375],
-    }
+    assert upscale_preset_plan("5x") == {"preset": "5x", "outscale": 5}
+    assert upscale_preset_plan("6x") == {"preset": "6x", "outscale": 6}
+    assert upscale_preset_plan("2.5x") == {"preset": "2.5x", "outscale": 2.5}
+    assert upscale_preset_plan("5,5x") == {"preset": "5.5x", "outscale": 5.5}
 
 
 def test_upscale_preset_plan_rejects_non_upscale_and_invalid_custom_factors():

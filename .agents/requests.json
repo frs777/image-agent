@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "next_id": 11,
+  "next_id": 12,
   "requests": [
     {
       "id": "R-001",
@@ -159,6 +159,20 @@
         "cli-interpreter-selection"
       ],
       "decision": "Implemented and verified. The interactive generation wizard now displays the live downloaded chat-capable Lemonade LLM list, accepts a numeric or exact-ID choice, resolves the configured full model ID or unique prefix as the default only when available and otherwise defaults to the first available model, and keeps interpreter selection independent of the image generator. Explicit --llm bypasses the prompt; non-interactive/JSON flows remain prompt-free; empty catalogs fail clearly. Evidence: .agents/evidence/2026-12-07-cli-interpreter-selection.md and F-006. CLI tests 35 passed; full suite 340 passed/14 skipped; Ruff and production security checks passed. The live read-only catalog returned ten chat-capable models. No model or persistent configuration was changed."
+    },
+    {
+      "id": "R-011",
+      "recorded_on": "2026-12-07",
+      "source_text": "o plik zrodlowy i formaty pyta tylko jezeli uzywamy ?x i ?>0\ntak jest\nwykonac",
+      "interpretation": "In the interactive standalone-file wizard, resolve the upscale choice before asking for output format or source file. If 0x is selected, skip both questions and do not start file processing; for a positive upscale factor, ask for output format before source path. Also enforce the previously agreed requirement that each requested upscale factor, including factors above 4x, is processed with one Real-ESRGAN inference call.",
+      "origin_plan": "005",
+      "target_plan": "005",
+      "relation": "same_outcome",
+      "status": "implemented",
+      "gate_ids": [
+        "cli-operation-matrix"
+      ],
+      "decision": "Implemented and verified under the existing CLI operation acceptance gate. Evidence: .agents/evidence/2026-12-07-single-pass-upscale-and-zero-x-flow.md; focused regression suite 132 passed, full suite 350 passed/14 opt-in live tests skipped. 0x skips format/source prompts and file processing; positive scale asks format then source; each Real-ESRGAN request uses one inference call."
     }
   ]
 }

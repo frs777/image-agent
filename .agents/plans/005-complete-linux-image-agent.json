@@ -52,10 +52,17 @@
           "checked_on": "2026-12-07",
           "target": "Linux repository and runtime",
           "revision": 4
+        },
+        {
+          "path": ".agents/evidence/2026-12-07-single-pass-upscale-and-zero-x-flow.md",
+          "sha256": "sha256:40f0a866c0b4795696a54e19cbb589d28c996c0c2721acb163135350b581bb39",
+          "checked_on": "2026-12-07",
+          "target": "Linux repository and runtime",
+          "revision": 4
         }
       ],
       "next_action": "",
-      "reason": "All seven operations were exercised through the Python CLI with Qwen interpretation. Focused output-safety and CLI regression suite passed 63 tests; full application suite passed 307 tests."
+      "reason": "All seven operations were exercised through the Python CLI with Qwen interpretation. Focused output-safety and CLI regression suite passed 63 tests; full application suite passed 307 tests. R-011 additionally verifies that 0x skips format/source but preserves summary and final confirmation without file changes, and that each requested factor uses one Real-ESRGAN inference; the focused follow-up suite passed 132 tests and the full suite passed 350 tests with 14 opt-in live tests skipped."
     },
     {
       "id": "model-capability-independence",

@@ -103,7 +103,7 @@ class ImageApplication:
         normalized_format = _normalize_format(output_format) if output_format is not None else None
         if plan is not None:
             self._realesrgan.validate(
-                outscales=plan["inference_scales"], denoise_strength=denoise_strength
+                outscales=(plan["outscale"],), denoise_strength=denoise_strength
             )
         return {
             "upscale_plan": plan,
@@ -132,7 +132,7 @@ class ImageApplication:
         plan = upscale_preset_plan(resize_preset) if resize_preset is not None else None
         if plan is not None:
             self._realesrgan.validate(
-                outscales=plan["inference_scales"], denoise_strength=denoise_strength
+                outscales=(plan["outscale"],), denoise_strength=denoise_strength
             )
         normalized_format = _normalize_format(output_format) if output_format else source_info.format
         extension = {"JPEG": ".jpg"}.get(normalized_format, "." + normalized_format.lower())
@@ -172,23 +172,22 @@ class ImageApplication:
         current_path = Path(input_path)
         with TemporaryDirectory(prefix="image-agent-realesrgan-") as temporary_dir:
             if plan is not None:
-                for index, scale in enumerate(plan["inference_scales"], start=1):
-                    intermediate = Path(temporary_dir) / f"pass-{index}.png"
-                    current_info = self._inspector.inspect(current_path)
-                    self._realesrgan.upscale(
-                        current_path,
-                        intermediate,
-                        outscale=scale,
-                        denoise_strength=denoise_strength,
+                scale = plan["outscale"]
+                intermediate = Path(temporary_dir) / "upscaled.png"
+                self._realesrgan.upscale(
+                    current_path,
+                    intermediate,
+                    outscale=scale,
+                    denoise_strength=denoise_strength,
+                )
+                actual = self._inspector.inspect(intermediate)
+                expected = (round(source_info.width * scale), round(source_info.height * scale))
+                if (actual.width, actual.height) != expected:
+                    raise ApplicationError(
+                        f"Real-ESRGAN v3 returned {actual.width}x{actual.height}; "
+                        f"expected {expected[0]}x{expected[1]} for {scale}x output"
                     )
-                    actual = self._inspector.inspect(intermediate)
-                    expected = (round(current_info.width * scale), round(current_info.height * scale))
-                    if (actual.width, actual.height) != expected:
-                        raise ApplicationError(
-                            f"Real-ESRGAN v3 returned {actual.width}x{actual.height}; "
-                            f"expected {expected[0]}x{expected[1]} for {scale}x inference"
-                        )
-                    current_path = intermediate
+                current_path = intermediate
 
             if resize_dimensions is not None:
                 output = self._images.resize(
@@ -202,7 +201,7 @@ class ImageApplication:
             "input_path": input_path,
             "resize_preset": resize_preset,
             "resize_dimensions": resize_dimensions,
-            "upscale_passes": len(plan["inference_scales"]) if plan else 0,
+            "upscale_passes": 1 if plan else 0,
             "denoise_strength": denoise_strength if plan else None,
         })
         return ImageTaskResult(

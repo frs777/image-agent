@@ -23,18 +23,8 @@ class ImageInfo:
 
 
 def upscale_preset_plan(preset: str) -> dict[str, object]:
-    """Plan one or more Real-ESRGAN v3 passes for an arbitrary factor above 1x."""
+    """Return one Real-ESRGAN inference with the requested final output scale."""
     normalized = preset.strip().casefold()
-    if normalized in {"2x", "3x", "4x", "8x", "16x"}:
-        plans = {
-            "2x": [2],
-            "3x": [3],
-            "4x": [4],
-            "8x": [4, 2],
-            "16x": [4, 4],
-        }
-        return {"preset": normalized, "inference_scales": plans[normalized]}
-
     raw_factor = normalized.removesuffix("x").replace(",", ".")
     try:
         factor = float(raw_factor)
@@ -42,14 +32,8 @@ def upscale_preset_plan(preset: str) -> dict[str, object]:
         raise ValueError("Upscale factor must be a finite number greater than 1x") from exc
     if not isfinite(factor) or factor <= 1:
         raise ValueError("Upscale factor must be a finite number greater than 1x")
-
-    remaining = factor
-    inference_scales: list[float | int] = []
-    while remaining > 4:
-        inference_scales.append(4)
-        remaining /= 4
-    inference_scales.append(remaining)
-    return {"preset": f"{factor:.15g}x", "inference_scales": inference_scales}
+    canonical = f"{factor:.15g}x"
+    return {"preset": canonical, "outscale": factor}
 
 
 def available_output_formats() -> tuple[str, ...]:

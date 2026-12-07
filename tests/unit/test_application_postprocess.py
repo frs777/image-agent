@@ -68,7 +68,7 @@ def test_process_file_3x_uses_native_v3_outscale_3(tmp_path):
     assert upscaler.calls == [(3, 0.5)]
 
 
-def test_process_file_8x_runs_x4_then_x2_without_late_resize(tmp_path):
+def test_process_file_8x_uses_one_upscaler_pass(tmp_path):
     source = tmp_path / "source.png"
     Image.new("RGB", (8, 6), "blue").save(source)
     app, upscaler = make_app(tmp_path)
@@ -77,7 +77,8 @@ def test_process_file_8x_runs_x4_then_x2_without_late_resize(tmp_path):
 
     with Image.open(result.output_path) as output:
         assert output.size == (64, 48)
-    assert upscaler.calls == [(4, 0.8), (2, 0.8)]
+    assert upscaler.calls == [(8, 0.8)]
+    assert result.details["upscale_passes"] == 1
 
 
 def test_process_file_format_only_converts_without_upscaler(tmp_path):
@@ -122,7 +123,7 @@ def test_process_file_dry_run_reports_local_model_without_loading_it(tmp_path):
     assert result.model_id == "realesr-general-x4v3"
     assert result.adapter_id == "local.realesrgan_v3"
     assert result.details["upscale_plan"] == {
-        "preset": "3x", "inference_scales": [3]
+        "preset": "3x", "outscale": 3
     }
     assert upscaler.calls == []
 
@@ -152,7 +153,7 @@ def test_default_application_uses_the_downloaded_real_esrgan_v3_weights(tmp_path
 
 
 
-def test_process_file_custom_5_5x_runs_x4_then_fractional_pass(tmp_path):
+def test_process_file_custom_5_5x_uses_one_upscaler_pass(tmp_path):
     source = tmp_path / "source.png"
     Image.new("RGB", (8, 6), "purple").save(source)
     app, upscaler = make_app(tmp_path)
@@ -161,8 +162,8 @@ def test_process_file_custom_5_5x_runs_x4_then_fractional_pass(tmp_path):
 
     with Image.open(result.output_path) as output:
         assert output.size == (44, 33)
-    assert upscaler.calls == [(4, 0.5), (1.375, 0.5)]
-    assert result.details["upscale_passes"] == 2
+    assert upscaler.calls == [(5.5, 0.5)]
+    assert result.details["upscale_passes"] == 1
 
 
 def test_default_application_runs_custom_5_5x_with_real_realesrgan_weights(tmp_path):
@@ -185,4 +186,4 @@ def test_default_application_runs_custom_5_5x_with_real_realesrgan_weights(tmp_p
     assert result.status == "completed"
     assert result.details["width"] == 44
     assert result.details["height"] == 33
-    assert result.details["upscale_passes"] == 2
+    assert result.details["upscale_passes"] == 1

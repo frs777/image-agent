@@ -92,9 +92,12 @@ class RealESRGANV3Upscaler:
         with Image.open(source_path) as probe:
             source_width, source_height = probe.size
         source_pixels = source_width * source_height
+        target_width = max(1, round(source_width * float(outscale)))
+        target_height = max(1, round(source_height * float(outscale)))
+        target_pixels = target_width * target_height
         checkpoint_bytes = self.model_path.stat().st_size + self.wdn_model_path.stat().st_size
         if device.type == "cuda":
-            host_required = source_pixels * 448 + checkpoint_bytes * 3
+            host_required = source_pixels * 448 + target_pixels * 4 + checkpoint_bytes * 3
             ensure_available_memory(host_required, "Real-ESRGAN host-side buffers")
             free_gpu_bytes, _ = torch.cuda.mem_get_info(device)
             gpu_required = source_pixels * 192 + self.model_path.stat().st_size
@@ -103,7 +106,7 @@ class RealESRGANV3Upscaler:
                 resource_name="GPU memory",
             )
         else:
-            cpu_required = source_pixels * 512 + checkpoint_bytes * 3
+            cpu_required = source_pixels * 512 + target_pixels * 4 + checkpoint_bytes * 3
             ensure_available_memory(cpu_required, "Real-ESRGAN CPU inference")
         model = _build_srvgg_model(torch)
         general = self._load_weights(torch, self.model_path)
@@ -158,9 +161,9 @@ class RealESRGANV3Upscaler:
     @staticmethod
     def _validate_outscale(outscale: float) -> None:
         if isinstance(outscale, bool) or not isinstance(outscale, (int, float)):
-            raise TypeError("outscale must be a number between 1 and 4")
-        if not isfinite(outscale) or not 1 <= outscale <= 4:
-            raise ValueError("outscale must be a finite number between 1 and 4")
+            raise TypeError("outscale must be a number greater than or equal to 1")
+        if not isfinite(outscale) or outscale < 1:
+            raise ValueError("outscale must be a finite number greater than or equal to 1")
 
     @staticmethod
     def _validate_denoise_strength(denoise_strength: float) -> None:

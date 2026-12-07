@@ -186,11 +186,34 @@ def _choose_resize_preset(value: str | None, lang: str) -> tuple[str | None, tup
 def _interactive_file_wizard(
     app, resize_value, format_value, dry_run, lang, denoise_strength=0.5
 ):
+    resize_choice = resize_value if resize_value is not None else "__interactive__"
+    preset, dimensions = _choose_resize_preset(resize_choice, lang)
+    if preset is None and dimensions is None:
+        if lang == "PL":
+            print("Skalowanie 0x wybrane — pominięto format wyjściowy i plik źródłowy.")
+            print("Podsumowanie:")
+            print("  Skalowanie: wyłączone (0x)")
+            print("  Format wyjściowy: pominięty")
+            print("  Plik źródłowy: pominięty")
+            confirmation = input("Czy potwierdzasz wykonanie z powyższymi parametrami? [t/N]: ")
+        else:
+            print("0x selected — output format and source file prompts skipped.")
+            print("Summary:")
+            print("  Upscaling: disabled (0x)")
+            print("  Output format: skipped")
+            print("  Source file: skipped")
+            confirmation = input("Confirm execution with these parameters? [y/N]: ")
+        accepted = confirmation.strip().casefold() in ({"t", "tak", "y", "yes"} if lang == "PL" else {"y", "yes"})
+        if not accepted:
+            return None
+        print("Potwierdzono brak operacji; nie zmieniono żadnego pliku." if lang == "PL" else "No-op confirmed; no files were changed.")
+        return False
+
+    format_choice = format_value if format_value is not None else "__interactive__"
+    output_format = _choose_output_format(format_choice, lang)
     source = input("Plik źródłowy: ").strip()
     if not source:
         raise ValueError("Nie podano pliku źródłowego")
-    preset, dimensions = _choose_resize_preset(resize_value, lang)
-    output_format = _choose_output_format(format_value, lang)
     preview = app.process_file(
         source, resize_preset=preset, resize_dimensions=dimensions,
         output_format=output_format, denoise_strength=denoise_strength, dry_run=True,
@@ -329,6 +352,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         except Exception as exc:  # noqa: BLE001 - wizard boundary returns concise user-facing errors.
             print(f"{t('error.prefix', lang)}{exc}", file=sys.stderr)
             return 2
+        if result is False:
+            return 0
         if result is None:
             return 1
         _print_human_result(result, lang)

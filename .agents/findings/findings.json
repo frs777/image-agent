@@ -17,33 +17,25 @@
       "id": "F-001",
       "impact": "An explicit output path outside the configured output directory now consistently produces the requested primary file and a non-overwriting secondary copy in the configured output directory; the behavior is implemented in the CLI and documented consistently.",
       "project_os_finding_proof": {
-        "capture_input_sha256": "sha256:af109ea85fb4259876389c28bc85aa2659ecc3a08dc74277752d47208d3fa71d",
+        "capture_input_sha256": "sha256:34c2d22b866915610972b6fea4f1f1b8e316b4552bc8aca17fe8f99e25b6141c",
         "evidence_sha256": {
           ".agents/evidence/2026-12-06-output-copy-behavior.md": "sha256:b1de7f7003dda84fa1ebdf969bcae5418eda626d0beb888e6a50b15d64568963",
           ".agents/evidence/2026-12-06-output-path-instruction-discrepancy.md": "sha256:51dc0f3465558fa40b9c49f2ce4376eb9d1ac627a2696d79530628ff8b29b1a5",
           ".opencode/agents/image-agent.md": "sha256:00af8135d68b61e6e77bb101a3065077f2252e166c486385d52dc96f3d4aff28",
-          "README.md": "sha256:5e43235480c80fa1c8e88600f16b8d90589d4a6f8da9e49232ec2470652e1f54",
+          "README.md": "sha256:7c9a8da6818b94635586d60acc8414d23ba4b57e99b1d0becc0b95e172ab7ea5",
           "docs/specs/2026-11-22-image-agent-design.md": "sha256:015d30bcc4d59c932f33fd7060641213d219d24a772154723242c41a081b3f02",
           "image-agent-delegator/README.md": "sha256:aa6435f0deeaef0b1117637dd427f78126a062fc14c67682e7c36323c9c2ac5b",
           "image-agent-delegator/skills/image-agent-delegation/SKILL.md": "sha256:612666a06ce344e1e511acfbcc881626599617ca10f8ffa56443a5823a5cbf5b",
-          "src/image_agent/application.py": "sha256:dec0fb4e98dad040a905a8b1ab40a8693410d3aaf6ae157e3254e392f228b69a",
+          "src/image_agent/application.py": "sha256:232fdde7b26a653ac3ac486f383f76f4bc8b80c3cdabc73bee71ff76402a89a9",
           "src/image_agent/storage.py": "sha256:f5e86e194e6dd5b7df72125600f5c2447e8d27e4314c592af16e32ccfbc5e3ad",
           "tests/unit/test_application.py": "sha256:8ff74300c54a9a3c7a69c9f8194408eacb65fdba296e19d5c807876eb9a56264",
           "tests/unit/test_storage.py": "sha256:d4b5cb84202197aa6ff5aa96c428cd90195051a5a0d431b86ed072716357c844"
-        },
-        "evidence_snapshots": {
-          "README.md": {
-            "path": ".agents/evidence/finding-proof-snapshots/5e43235480c80fa1c8e88600f16b8d90589d4a6f8da9e49232ec2470652e1f54.bin",
-            "registry_sha256": "sha256:ac9ad4fa460bb9725cc8a816a73593c0e0280b678b1284b887732bef116e37c9",
-            "review_sha256": "sha256:6632d102accf8460e790a19eabb61e944eb31e9b94b6415d45eb0a24b30e0493",
-            "source_release": "2.3.0"
-          }
         },
         "owner": "engineering-project-os",
         "schema_version": 1
       },
       "required_check": "Owner decision recorded; verify CLI creates a byte-identical secondary copy for explicit external output paths, avoids overwrite and duplicate copies, keeps dry-run side-effect free, and align all relevant documentation.",
-      "resolution": "The owner confirmed the additional-copy behavior. Implemented centrally in the Python CLI using non-overwriting copy creation and returned details.additional_output_path. Verified by 31 focused tests and the full suite (294 passed, 12 opt-in live tests skipped). Updated README, design spec, delegator README/skill and OpenCode agent instructions so the CLI owns copying and agents do not duplicate it.",
+      "resolution": "The owner confirmed the additional-copy behavior. Implemented centrally in the Python CLI using non-overwriting copy creation and returned details.additional_output_path. Revalidated after the application.py update: focused application/storage regression coverage passed as part of the 132-test focused suite; the full suite passed 350 tests with 14 opt-in live tests skipped. Existing behavior and documentation remain aligned.",
       "status": "verified",
       "title": "Output-path behavior differs between OpenCode agent instructions and user-facing documentation"
     },
@@ -127,34 +119,36 @@
         "tests/unit/test_resources.py",
         "tests/unit/test_generation_adapter.py",
         "tests/unit/test_image_ops.py",
-        "tests/unit/test_realesrgan_v3.py"
+        "tests/unit/test_realesrgan_v3.py",
+        ".agents/evidence/2026-12-07-single-pass-upscale-and-zero-x-flow.md"
       ],
       "id": "F-005",
       "impact": "Large requested outputs or source images could exhaust host/container/GPU memory during generation normalization, inspection, conversion/compression, Lemonade upscale input preparation or local Real-ESRGAN inference.",
       "observation": "Owner approved R-008: no fixed application-wide width, height or pixel-count limit. Current Lemonade SD-Turbo and SDXL models expose soft_pixel_cap metadata, not explicit hard image constraints. The application now enforces only explicit model image_constraints, warns on soft caps without blocking, checks live host/container memory and CUDA memory for local processing, avoids full pixel decoding for metadata inspection, and reports allocation failures without silently resizing.",
       "priority": "medium",
       "project_os_finding_proof": {
-        "capture_input_sha256": "sha256:c4f4d383d1dcdd47dac95ab7948c38fed18eb3b333461a59290b4ca7a5528b9e",
+        "capture_input_sha256": "sha256:984d419725a1eba0a62d2a3e5d0f9ca5a0681c022d79ad1c22a116eb60fd58a3",
         "evidence_sha256": {
           ".agents/evidence/2026-12-07-f005-dynamic-resource-policy.md": "sha256:b463283a6d6740266f9b88be3589f5d0089e25ca313e1214a0a4b79d6401c74a",
+          ".agents/evidence/2026-12-07-single-pass-upscale-and-zero-x-flow.md": "sha256:40f0a866c0b4795696a54e19cbb589d28c996c0c2721acb163135350b581bb39",
           "docs/acceptance-scope-linux.md": "sha256:2b6c1166ad9a59a3b6f7f3984238b569ba8aed07b8e7305501b8532fee1d2ee3",
           "docs/image-size-resource-policy.md": "sha256:72abfebdeda1ac7e8b05d83cce8ba9c15de5e89dd775b0bbd6c6755bef06cf9b",
           "src/image_agent/adapters/common.py": "sha256:d65938c22038adc56e6c52d7945a19b2c57e19881f85abcc7359cd560c317079",
           "src/image_agent/adapters/generation.py": "sha256:027795dd0684e97b7ac94678af1a680fb0ac97f879c30129c5b41400e2a7303d",
-          "src/image_agent/adapters/realesrgan_v3.py": "sha256:56e501a39fdc1160202080ac7037492b0db65056e895f954651355546a5f8db7",
+          "src/image_agent/adapters/realesrgan_v3.py": "sha256:395310a8d7709a213d94e22491edaf68b77ae3c5ecdd34711779d7287f15de39",
           "src/image_agent/adapters/upscale.py": "sha256:8a7220656fc0187e2f16f16eb64ae3996c20a463c4d560c37bf6bdb9441ed8db",
-          "src/image_agent/image_ops.py": "sha256:39b48ce2638d22304c12febcc8788a8a56f8c796a8c7cf4ef3951bd767f62f6f",
+          "src/image_agent/image_ops.py": "sha256:bb6eb19d0c5fe29c6df5928f8b9db12098c672e3ed0f5e002579038fd98b5825",
           "src/image_agent/resources.py": "sha256:1368b27689e2595de12db765780c48dce14a7f937074d03aa7634f19dc5af8b0",
           "tests/unit/test_generation_adapter.py": "sha256:79849b10f5593af58250609317cbc18deeb0bc12a73434c17dad9e5bbccd4aa4",
           "tests/unit/test_image_ops.py": "sha256:71f078360cac9d8f19f237b82c4611e08915a09427b67fdb7d83c2d3f2c3c7d7",
-          "tests/unit/test_realesrgan_v3.py": "sha256:f0afa7c41944b9cd796a5ff59ef4d7e6ebd533f8ecc3460b0fae356a9e93a2da",
+          "tests/unit/test_realesrgan_v3.py": "sha256:8b3291a0911a545c430f361d234998e6f0f64f96e7df52859b6aef1b7e616dfb",
           "tests/unit/test_resources.py": "sha256:0445dd8037f77211cdc7e8e57fe4037013dd1430e32252e6567ed14634f2933a"
         },
         "owner": "engineering-project-os",
         "schema_version": 1
       },
       "required_check": "No fixed application-wide maximum width, height or total pixel count. Enforce only explicit hard model/backend constraints. Treat soft_pixel_cap as advisory and warn without clamping. Check current host/container memory before local pixel decoding and CUDA memory for Real-ESRGAN. Metadata inspection must avoid full pixel decode. Report resource exhaustion without silently reducing requested dimensions. Add boundary, metadata, resource and decoder-safety regression tests.",
-      "resolution": "Implemented owner-approved dynamic resource policy. Added Linux MemAvailable and cgroup v1/v2 headroom detection, minimum working-set checks, CUDA free-memory checks for Real-ESRGAN, actionable Python/PyTorch memory errors, metadata-only inspection, and sequential compression candidate processing. Pillow's fixed MAX_IMAGE_PIXELS threshold is disabled in favor of dynamic resource checks before decoding. Generation enforces only explicit model hard constraints; soft_pixel_cap emits a UserWarning and does not reject or clamp. Verification: 334 passed, 14 opt-in live tests skipped; Ruff and production security rules passed; Project OS helper tests 12 passed; wheel build and metadata validation passed. No extreme-resolution live generation was claimed. See .agents/evidence/2026-12-07-f005-dynamic-resource-policy.md.",
+      "resolution": "Implemented owner-approved dynamic resource policy. Added Linux MemAvailable and cgroup v1/v2 headroom detection, minimum working-set checks, CUDA free-memory checks for Real-ESRGAN, actionable Python/PyTorch memory errors, metadata-only inspection, and sequential compression candidate processing. Pillow's fixed MAX_IMAGE_PIXELS threshold is disabled in favor of dynamic resource checks before decoding. Generation enforces only explicit model hard constraints; soft_pixel_cap emits a UserWarning and does not reject or clamp. Revalidated the affected resource and Real-ESRGAN paths in the focused 132-test suite; the full suite passed 350 tests with 14 opt-in live tests skipped. The single-pass upscale path now includes requested final-output-buffer memory in host preflight. No extreme-resolution live generation was claimed.",
       "status": "verified",
       "title": "Image processing had no shared dynamic resource policy"
     },
@@ -179,8 +173,43 @@
       "resolution": "Implemented a dynamic LLM selection prompt in the interactive generation wizard. The menu shows downloaded chat-capable models, accepts numeric or exact-ID selection, resolves a configured full ID or unique prefix as the default only when available and otherwise defaults to the first available model. The selected model is applied to this run only; the image generator remains independent. Empty catalogs produce an actionable error. Explicit --llm bypasses the prompt and non-interactive/JSON operation remains prompt-free. CLI unit tests: 35 passed; full suite: 340 passed, 14 opt-in live tests skipped; Ruff and production security checks passed. The live Lemonade catalog query returned ten chat-capable models. Evidence: .agents/evidence/2026-12-07-cli-interpreter-selection.md.",
       "status": "verified",
       "title": "Interactive generation wizard does not offer a choice of available LLM interpreters"
+    },
+    {
+      "cause": "The CLI asked for source and output format before resolving the scale selection. The upscale planner decomposed large multipliers into repeated Real-ESRGAN calls because the adapter validator capped outscale at 4.",
+      "evidence": [
+        ".agents/evidence/2026-12-07-single-pass-upscale-and-zero-x-flow.md",
+        "src/image_agent/cli.py",
+        "src/image_agent/image_ops.py",
+        "src/image_agent/application.py",
+        "src/image_agent/adapters/realesrgan_v3.py",
+        "tests/unit/test_cli_image_processing.py",
+        "tests/unit/test_application_postprocess.py",
+        "tests/unit/test_realesrgan_v3.py"
+      ],
+      "id": "F-007",
+      "impact": "Choosing 0x in the standalone file wizard still led to format/source handling, while factors above 4x performed multiple sequential model inferences instead of one requested upscale pass.",
+      "observation": "A reproduced CLI test showed the source path was consumed as a format selection when the user followed the expected scale → format → source order. The previous 5.5x and 8x plans contained multiple inference scales. Real-ESRGAN v3 supports a single x4 reconstruction followed by final output resizing within one enhance call, so the chaining was unnecessary.",
+      "project_os_finding_proof": {
+        "capture_input_sha256": "sha256:fa2dc744aea5974bcf5c493e176901c9aa2f45088bf319efc8c06c39c94898c3",
+        "evidence_sha256": {
+          ".agents/evidence/2026-12-07-single-pass-upscale-and-zero-x-flow.md": "sha256:40f0a866c0b4795696a54e19cbb589d28c996c0c2721acb163135350b581bb39",
+          "src/image_agent/adapters/realesrgan_v3.py": "sha256:395310a8d7709a213d94e22491edaf68b77ae3c5ecdd34711779d7287f15de39",
+          "src/image_agent/application.py": "sha256:232fdde7b26a653ac3ac486f383f76f4bc8b80c3cdabc73bee71ff76402a89a9",
+          "src/image_agent/cli.py": "sha256:f0ec94ebe13fb0906f92b0aedd3bb9fc2e1e67e3fede0121c2842e69054de1fd",
+          "src/image_agent/image_ops.py": "sha256:bb6eb19d0c5fe29c6df5928f8b9db12098c672e3ed0f5e002579038fd98b5825",
+          "tests/unit/test_application_postprocess.py": "sha256:ed7a5712fe6b7b0dc5080d31a87d842af22c2798bb6b687944f66c0affb4a066",
+          "tests/unit/test_cli_image_processing.py": "sha256:bc46402c1389298fce3f3abdc3b3cf741a7e4b504319394c724c27017acf1dfd",
+          "tests/unit/test_realesrgan_v3.py": "sha256:8b3291a0911a545c430f361d234998e6f0f64f96e7df52859b6aef1b7e616dfb"
+        },
+        "owner": "engineering-project-os",
+        "schema_version": 1
+      },
+      "required_check": "For 0x, the interactive file wizard must skip output-format and source-file prompts, still display a parameter summary and request final confirmation, then exit without processing or changing files. For a positive scale or exact dimensions, prompt order must be scale, output format, source file, preview/summary and final confirmation. Each upscale request, including factors above 4x, must make exactly one Real-ESRGAN inference call and produce the requested final dimensions. Verify real local checkpoint output at 8x and 16x and application-level 5.5x.",
+      "resolution": "Fixed and verified. The wizard selects scale first; for 0x it skips format/source prompts, displays a summary, requests final confirmation and exits without processing or changing files. Positive scales ask for format then source and preserve preview/summary plus final confirmation. The application makes one Real-ESRGAN call with the requested final outscale; the adapter performs its native x4 reconstruction once and resizes within the same invocation. The host-memory estimate includes the requested output buffer. Focused suite: 132 passed. Full suite: 350 passed, 14 opt-in live tests skipped. Real local checkpoint tests passed at 8x and 16x; application-level 5.5x produced 44x33 from 8x6.",
+      "status": "verified",
+      "title": "Interactive upscale flow asks unnecessary prompts for 0x and chains multiple Real-ESRGAN inferences for large factors"
     }
   ],
-  "next_id": 7,
+  "next_id": 8,
   "schema_version": 1
 }

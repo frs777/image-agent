@@ -1,6 +1,6 @@
 # Current project context
 
-Updated: 2026-12-06. Repository: `image-agent`.
+Updated: 2026-12-07. Repository: `image-agent`.
 
 ## Authority and source precedence
 
@@ -34,6 +34,7 @@ Updated: 2026-12-06. Repository: `image-agent`.
 - `delegator.py`, `delegation.py`: request/response wrapper around the CLI. It invokes the CLI without a shell, defaults to dry-run, validates a versioned JSON envelope (protocol v1) and does not retry automatically.
 - The OpenCode subagent delegates to this Python CLI. The separate `image-agent-delegator` plugin package documents the wrapper and the supported interactive path. The documented combined post-processing path is Real-ESRGAN upscale plus format conversion; do not imply arbitrary multi-operation chains are supported.
 - Supported operation set: `generate`, `upscale`, `resize`, `convert`, `palette`, `compress`, `inspect`. CLI `-r` uses local Real-ESRGAN v3; interpreter-routed upscale uses the Lemonade adapter. These are distinct backends.
+- Local Real-ESRGAN v3 processes each requested upscale factor with one model inference call. The model's native x4 reconstruction is resized to the requested final multiplier inside that same adapter call; factors above 4x do not chain model passes. In the interactive standalone-file wizard, scale is selected first: `0x` skips format/source prompts but still displays a summary and asks for final confirmation before exiting without file changes; positive scale asks for output format then source file and retains preview/summary plus confirmation. Evidence: `.agents/evidence/2026-12-07-single-pass-upscale-and-zero-x-flow.md` (R-011/F-007).
 
 ## Runtime configuration
 

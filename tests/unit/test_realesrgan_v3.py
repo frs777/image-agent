@@ -10,7 +10,7 @@ MODEL = MODEL_DIR / "realesr-general-x4v3.pth"
 WDN_MODEL = MODEL_DIR / "realesr-general-wdn-x4v3.pth"
 
 
-@pytest.mark.parametrize("scale", [2, 3, 4])
+@pytest.mark.parametrize("scale", [2, 3, 4, 8, 16])
 def test_realesrgan_v3_runs_local_checkpoint_at_requested_scale(tmp_path, scale):
     if not MODEL.is_file() or not WDN_MODEL.is_file():
         pytest.skip("Real-ESRGAN v3 checkpoints are not present")
@@ -67,7 +67,7 @@ def test_realesrgan_v3_rejects_non_numeric_outscale_with_type_error(outscale):
         RealESRGANV3Upscaler._validate_outscale(outscale)
 
 
-@pytest.mark.parametrize("outscale", [0, 5, float("nan")])
+@pytest.mark.parametrize("outscale", [0, float("nan")])
 def test_realesrgan_v3_rejects_out_of_range_outscale_with_value_error(outscale):
     with pytest.raises(ValueError, match="outscale must be"):
         RealESRGANV3Upscaler._validate_outscale(outscale)
