@@ -11,7 +11,13 @@ The project currently supports Linux and requires Python 3.14.x. The basic CLI o
 ```bash
 python3.14 -m venv .venv
 source .venv/bin/activate
-python -m pip install -e .
+python -m pip install https://github.com/frs777/image-agent/releases/download/v0.2.0/local_image_agent-0.2.0-py3-none-any.whl
+```
+
+To install from a source checkout instead:
+
+```bash
+python -m pip install .
 ```
 
 Optional dependency groups:
@@ -42,7 +48,7 @@ python -m pip install -e '.[test,realesrgan]'
 
 `realesrgan` is optional and includes PyTorch, NumPy, and headless OpenCV. It is not required for Lemonade generation or local Pillow operations (resize, convert, palette, compress, inspect). The extra constrains the PyTorch version range, but does not select a CPU/GPU build, install drivers, or configure an accelerator. On Linux, the default PyPI PyTorch wheel may include a large CUDA stack; on a CPU-only machine, install the CPU build from the official PyTorch index first (command above), then install the extra. In a GPU environment, select and install a PyTorch build compatible with the accelerator before installing the extra. On Arch Linux, the system package `python-opencv` may provide the `cv2` module; in an isolated venv, use the pip extra.
 
-Installing Image Agent does not download Real-ESRGAN weights or Lemonade models. Files under `models/realesrgan/` must already be present. Missing optional packages do not prevent importing or starting the basic CLI; attempting local upscale without them produces a clear dependency error.
+The `0.2.0` release wheel bundles both Real-ESRGAN checkpoints under `share/image-agent/models/realesrgan/`; the backend discovers them automatically. A source installation requires the weight files under `models/realesrgan/`. Lemonade runtime models are not included. Missing optional Real-ESRGAN packages do not prevent the basic CLI from starting; a local upscale attempt without them returns a clear dependency error.
 
 ## Supported operations
 
@@ -251,7 +257,7 @@ Model files:
 - `models/realesrgan/realesr-general-x4v3.pth`
 - `models/realesrgan/realesr-general-wdn-x4v3.pth`
 
-Weights are downloaded separately from the code and are not included in the Python package. The local runtime requires the `torch`, `numpy`, `cv2`, and Pillow modules to be already available. The integration does not install or update dependencies automatically.
+The `0.2.0` release wheel bundles both checkpoints under `share/image-agent/models/realesrgan/`. Source installations use the files in `models/realesrgan/`. The runtime requires `torch`, `numpy`, `cv2`, and Pillow; optional dependencies are not installed automatically.
 
 ### Separation from Lemonade
 

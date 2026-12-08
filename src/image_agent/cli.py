@@ -45,12 +45,27 @@ def _request_id(value: str) -> str:
     return validated
 
 
+class _LocalizedArgumentParser(argparse.ArgumentParser):
+    def __init__(self, *args, lang: str = DEFAULT_LANG, **kwargs):
+        self._lang = lang
+        super().__init__(*args, **kwargs)
+
+    def format_help(self) -> str:
+        help_text = super().format_help()
+        return help_text.replace("usage:", t("cli.help.usage", self._lang), 1)
+
+
 def build_parser(lang: str = DEFAULT_LANG) -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+    parser = _LocalizedArgumentParser(
         prog="image-agent",
         description=t("cli.description", lang),
         epilog=t("cli.epilog", lang),
+        add_help=False,
+        lang=lang,
     )
+    parser._positionals.title = t("cli.help.positional_arguments", lang)
+    parser._optionals.title = t("cli.help.options", lang)
+    parser.add_argument("-h", "--help", action="help", help=t("cli.help.help", lang))
     parser.add_argument("text", nargs="?", help=t("cli.help.text", lang))
     parser.add_argument("--request", dest="request_option", help=argparse.SUPPRESS)
     parser.add_argument("-m", "--model", help=t("cli.help.model", lang))
@@ -96,7 +111,7 @@ def build_parser(lang: str = DEFAULT_LANG) -> argparse.ArgumentParser:
     parser.add_argument(
         "--request-id",
         type=_request_id,
-        help="Correlation ID echoed in JSON responses (requires --json)",
+        help=t("cli.help.request_id", lang),
     )
     parser.add_argument(
         "-d", "--dry-run", action="store_true", help=t("cli.help.dry_run", lang)

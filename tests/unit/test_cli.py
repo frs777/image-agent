@@ -717,6 +717,37 @@ def test_help_default_language_is_polish(capsys):
     assert "Generation width" not in out
 
 
+def test_help_polish_translates_argparse_boilerplate_and_request_id(capsys):
+    with pytest.raises(SystemExit) as caught:
+        main(["--help"])
+
+    assert caught.value.code == 0
+    out = " ".join(capsys.readouterr().out.split())
+    assert "użycie:" in out
+    assert "Argumenty pozycyjne:" in out
+    assert "Opcje:" in out
+    assert "Pokaż tę pomoc i zakończ działanie" in out
+    assert "Identyfikator korelacyjny dołączany do odpowiedzi JSON (wymaga --json)" in out
+    assert "usage:" not in out
+    assert "positional arguments:" not in out
+    assert "options:" not in out
+    assert "show this help message and exit" not in out
+    assert "Correlation ID echoed" not in out
+
+
+def test_help_english_keeps_argparse_boilerplate_and_request_id_english(capsys):
+    with pytest.raises(SystemExit) as caught:
+        main(["--help", "--lang", "EN"])
+
+    assert caught.value.code == 0
+    out = " ".join(capsys.readouterr().out.split())
+    assert "usage:" in out
+    assert "positional arguments:" in out
+    assert "options:" in out
+    assert "show this help message and exit" in out
+    assert "Correlation ID echoed in JSON responses (requires --json)" in out
+
+
 def test_help_english_with_lang_en(capsys):
     with pytest.raises(SystemExit) as caught:
         main(["--help", "--lang", "EN"])
@@ -1207,3 +1238,15 @@ def test_interpreter_selection_resolves_configured_model_prefix(monkeypatch):
     selected = _prompt_interpreter_model(models, "Qwen2.5")
 
     assert selected == "Qwen2.5-1.5B-Instruct-GGUF-Q6_K"
+
+
+def test_help_polish_uses_polish_prose_for_model_and_upscaling(capsys):
+    with pytest.raises(SystemExit) as caught:
+        main(["--help"])
+
+    assert caught.value.code == 0
+    output = capsys.readouterr().out
+    assert "niezależny od używanego modelu" in output
+    assert "skalowanie AI" in output
+    assert "model-agnostic" not in output
+    assert "AI upscale" not in output

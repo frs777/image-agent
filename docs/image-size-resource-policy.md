@@ -1,5 +1,8 @@
 # Image size and resource policy
 
+Date: 2026-12-07
+Decision: owner-approved request R-008 / plan 005 revision 2
+
 ## Policy
 
 Image Agent has no fixed application-wide maximum width, height or total pixel count. Large requests are allowed when the selected backend and the resources available at execution time can support them.
@@ -29,4 +32,4 @@ Image Agent has no fixed application-wide maximum width, height or total pixel c
 
 ## Verification
 
-Regression coverage is maintained in the unit and integration test suites.
+See `.agents/evidence/2026-12-07-f005-dynamic-resource-policy.md` for test, lint, packaging and model-metadata evidence.

@@ -1,9 +1,8 @@
 from __future__ import annotations
 
 import os
-import re
 import tomllib
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from math import isfinite
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -18,48 +17,18 @@ def default_config_path() -> Path:
     return Path.home() / ".config" / "image-agent" / "configure"
 
 
-def _default_pictures_dir() -> Path:
-    """Resolve the localized XDG pictures directory without evaluating shell code."""
-    home = Path.home()
-    user_dirs_file = home / ".config" / "user-dirs.dirs"
-    try:
-        lines = user_dirs_file.read_text(encoding="utf-8").splitlines()
-    except OSError:
-        lines = []
-
-    pattern = re.compile(
-        r'''^\s*XDG_PICTURES_DIR\s*=\s*(?:"([^"]*)"|'([^']*)'|([^#\s]+))\s*(?:#.*)?$'''
-    )
-    for line in lines:
-        match = pattern.match(line)
-        if match is None:
-            continue
-        configured = next(value for value in match.groups() if value is not None)
-        configured = configured.replace("${HOME}", str(home)).replace("$HOME", str(home))
-        pictures_dir = Path(configured).expanduser()
-        if pictures_dir.is_absolute():
-            return pictures_dir
-
-    localized_pictures = home / "Obrazy"
-    return localized_pictures if localized_pictures.is_dir() else home / "Pictures"
-
-
-def _default_output_dir() -> str:
-    return str(_default_pictures_dir() / "lemonade")
-
-
 @dataclass(frozen=True, slots=True)
 class AppConfig:
     lemonade_base_url: str = _DEFAULT_LEMONADE_URL
     interpreter_model: str = _DEFAULT_INTERPRETER_MODEL
     connect_timeout: float = _DEFAULT_CONNECT_TIMEOUT
     read_timeout: float = _DEFAULT_READ_TIMEOUT
-    output_dir: str = field(default_factory=_default_output_dir)
+    output_dir: str = "/home/frs/Obrazy/lemonade"
 
     @classmethod
     def from_env(cls, *, interpreter_model: str | None = None) -> AppConfig:
         base_url = os.getenv("IMAGE_AGENT_LEMONADE_URL", _DEFAULT_LEMONADE_URL).rstrip("/")
-        output_dir = os.getenv("IMAGE_AGENT_OUTPUT_DIR", _default_output_dir()).strip()
+        output_dir = os.getenv("IMAGE_AGENT_OUTPUT_DIR", "/home/frs/Obrazy/lemonade").strip()
         connect_timeout = _positive_float("IMAGE_AGENT_CONNECT_TIMEOUT", _DEFAULT_CONNECT_TIMEOUT)
         read_timeout = _positive_float("IMAGE_AGENT_READ_TIMEOUT", _DEFAULT_READ_TIMEOUT)
 

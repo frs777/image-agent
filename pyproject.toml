@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "local-image-agent"
-version = "0.1.0"
+version = "0.2.0"
 description = "Model-agnostic local image agent for OpenCode and Lemonade"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -29,6 +29,12 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 image_agent = ["prompts/*.md"]
+
+[tool.setuptools.data-files]
+"share/image-agent/models/realesrgan" = [
+    "models/realesrgan/realesr-general-x4v3.pth",
+    "models/realesrgan/realesr-general-wdn-x4v3.pth",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

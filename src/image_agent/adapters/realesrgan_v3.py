@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sysconfig
 from io import BytesIO
 from math import isfinite
 from pathlib import Path
@@ -11,6 +12,26 @@ from ..resources import ensure_available_memory, translate_memory_errors
 from ..storage import OutputWriter
 
 MODEL_ID = "realesr-general-x4v3"
+WEIGHT_FILENAMES = (
+    "realesr-general-x4v3.pth",
+    "realesr-general-wdn-x4v3.pth",
+)
+
+
+def _default_model_dir() -> Path:
+    """Find packaged checkpoints, falling back to the source-tree model directory."""
+    installed_dir = (
+        Path(sysconfig.get_path("data"))
+        / "share"
+        / "image-agent"
+        / "models"
+        / "realesrgan"
+    )
+    source_dir = Path(__file__).resolve().parents[3] / "models" / "realesrgan"
+    for candidate in (installed_dir, source_dir):
+        if all((candidate / filename).is_file() for filename in WEIGHT_FILENAMES):
+            return candidate
+    return installed_dir
 
 
 def _build_srvgg_model(torch: Any):
@@ -47,8 +68,7 @@ class RealESRGANV3Upscaler:
         tile_pad: int = 10,
         writer: OutputWriter | None = None,
     ) -> None:
-        project_root = Path(__file__).resolve().parents[3]
-        model_dir = project_root / "models" / "realesrgan"
+        model_dir = _default_model_dir()
         self.model_path = Path(model_path) if model_path else model_dir / "realesr-general-x4v3.pth"
         self.wdn_model_path = (
             Path(wdn_model_path) if wdn_model_path

@@ -85,37 +85,12 @@ def test_rejects_non_finite_timeouts(monkeypatch, value):
         AppConfig.from_env()
 
 
-def test_uses_xdg_pictures_directory_as_default_output_directory(monkeypatch, tmp_path):
-    config_dir = tmp_path / ".config"
-    config_dir.mkdir()
-    (config_dir / "user-dirs.dirs").write_text(
-        'XDG_PICTURES_DIR="$HOME/Obrazy"\n', encoding="utf-8"
-    )
-    monkeypatch.setenv("HOME", str(tmp_path))
+def test_uses_lemonade_images_as_default_output_directory(monkeypatch):
     monkeypatch.delenv("IMAGE_AGENT_OUTPUT_DIR", raising=False)
 
     config = AppConfig.from_env()
 
-    assert config.output_dir == str(tmp_path / "Obrazy" / "lemonade")
-
-
-def test_falls_back_to_english_pictures_directory_when_xdg_config_missing(monkeypatch, tmp_path):
-    monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.delenv("IMAGE_AGENT_OUTPUT_DIR", raising=False)
-
-    config = AppConfig.from_env()
-
-    assert config.output_dir == str(tmp_path / "Pictures" / "lemonade")
-
-
-def test_uses_existing_polish_pictures_directory_when_xdg_config_missing(monkeypatch, tmp_path):
-    (tmp_path / "Obrazy").mkdir()
-    monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.delenv("IMAGE_AGENT_OUTPUT_DIR", raising=False)
-
-    config = AppConfig.from_env()
-
-    assert config.output_dir == str(tmp_path / "Obrazy" / "lemonade")
+    assert config.output_dir == "/home/frs/Obrazy/lemonade"
 
 
 def test_reads_output_directory_environment_override(monkeypatch, tmp_path):
