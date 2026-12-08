@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "local-image-agent"
+version = "0.1.0"
+description = "Model-agnostic local image agent for OpenCode and Lemonade"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.14,<3.15"
+dependencies = ["Pillow==13.0.0"]
+
+[project.scripts]
+image-agent = "image_agent.cli:main"
+
+[project.optional-dependencies]
+test = ["pytest==9.2.0"]
+lint = ["ruff==0.17.6"]
+build = ["build==1.6.1"]
+realesrgan = [
+    "torch>=2.15,<3",
+    "numpy>=2.5,<3",
+    "opencv-python-headless>=5.1,<6",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+image_agent = ["prompts/*.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["integration: tests that call the local Lemonade service"]
+
+# F-001 proof hashes anchor these files; avoid formatting-only changes without an approved evidence snapshot.
+[tool.ruff.lint.per-file-ignores]
+"src/image_agent/application.py" = ["I001", "UP035"]
+"tests/unit/test_application.py" = ["I001", "F401"]
+"tests/unit/test_storage.py" = ["I001", "F401"]
