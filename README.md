@@ -1,5 +1,7 @@
 # Image Agent
 
+[English version](README.en.md)
+
 Lokalny, model-agnostic agent graficzny z podstawowym interfejsem CLI. Interpreter korzysta z lokalnego LLM skonfigurowanego w Lemonade; modele wykonawcze są wykrywane dynamicznie przez `GET /v1/models`. Modele runtime nie są dołączane do repozytorium.
 
 ## Instalacja — Linux
