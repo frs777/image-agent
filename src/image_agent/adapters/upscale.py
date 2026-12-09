@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from io import BytesIO
+from math import isclose
 from typing import Any
 
 from PIL import Image
@@ -8,7 +9,7 @@ from PIL import Image
 from ..image_ops import ImageInspector
 from ..intent import ImageIntent, ImageOperation
 from ..lemonade import LemonadeClient
-from ..models import ModelInfo
+from ..models import ModelInfo, native_upscale_factor
 from ..resources import ensure_available_memory, translate_memory_errors
 from ..results import ImageResult
 from ..storage import OutputWriter
@@ -38,17 +39,25 @@ class UpscaleAdapter:
         if intent.upscale_factor is not None:
             factor_spec = model.recipe_options.get("upscale_factor")
             if factor_spec is None:
-                raise ValueError(
-                    f"Model {model.id!r} does not declare support for upscale_factor"
-                )
-            if isinstance(factor_spec, dict):
-                minimum = factor_spec.get("minimum")
-                maximum = factor_spec.get("maximum")
-                if minimum is not None and intent.upscale_factor < minimum:
-                    raise ValueError(f"upscale_factor is below the model minimum {minimum}")
-                if maximum is not None and intent.upscale_factor > maximum:
-                    raise ValueError(f"upscale_factor exceeds the model maximum {maximum}")
-            options["upscale_factor"] = intent.upscale_factor
+                native_factor = native_upscale_factor(model)
+                if native_factor is None:
+                    raise ValueError(
+                        f"Model {model.id!r} does not declare support for upscale_factor"
+                    )
+                if not isclose(intent.upscale_factor, native_factor, rel_tol=0.0, abs_tol=1e-9):
+                    raise ValueError(
+                        f"Model {model.id!r} has a fixed native upscale factor {native_factor:g}x"
+                    )
+                # Fixed-scale models use their checkpoint's native scale; Lemonade expects no option.
+            else:
+                if isinstance(factor_spec, dict):
+                    minimum = factor_spec.get("minimum")
+                    maximum = factor_spec.get("maximum")
+                    if minimum is not None and intent.upscale_factor < minimum:
+                        raise ValueError(f"upscale_factor is below the model minimum {minimum}")
+                    if maximum is not None and intent.upscale_factor > maximum:
+                        raise ValueError(f"upscale_factor exceeds the model maximum {maximum}")
+                options["upscale_factor"] = intent.upscale_factor
 
         with Image.open(intent.input_path) as probe:
             required = probe.width * probe.height * 8

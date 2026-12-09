@@ -11,11 +11,13 @@ dependencies = ["Pillow==13.0.0"]
 
 [project.scripts]
 image-agent = "image_agent.cli:main"
+image-agent-gui = "image_agent.gui.main:main"
 
 [project.optional-dependencies]
 test = ["pytest==9.2.0"]
 lint = ["ruff==0.17.6"]
 build = ["build==1.6.1"]
+gui = ["PySide6>=6.8,<7"]
 realesrgan = [
     "torch>=2.15,<3",
     "numpy>=2.5,<3",
@@ -26,7 +28,7 @@ realesrgan = [
 where = ["src"]
 
 [tool.setuptools.package-data]
-image_agent = ["prompts/*.md"]
+image_agent = ["prompts/*.md", "gui/qml/*.qml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

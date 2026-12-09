@@ -57,6 +57,44 @@ def test_upscale_rejects_models_without_upscaling_label(tmp_path):
     assert client.calls == []
 
 
+def test_native_realesrgan_x4plus_accepts_its_fixed_scale_without_api_option(tmp_path):
+    source = tmp_path / "source.png"
+    source.write_bytes(png_bytes())
+    intent = ImageIntent.from_mapping({
+        "operation": "upscale", "input_path": str(source), "output_path": str(tmp_path / "out.png"),
+        "upscale_factor": 4.0,
+    })
+    encoded = base64.b64encode(png_bytes((16, 12))).decode()
+    client = FakeClient({"data": [{"b64_json": encoded}]})
+    model = ModelInfo(
+        "RealESRGAN-x4plus", labels=("upscaling",), downloaded=True,
+        checkpoints={"main": "amd/realesrgan-x4plus:RealESRGAN_x4plus.pth"},
+    )
+
+    result = UpscaleAdapter(client).execute(intent, model)
+
+    assert (result.width, result.height) == (16, 12)
+    assert client.calls[0][2] == {}
+
+
+def test_native_realesrgan_x4plus_rejects_non_native_scale(tmp_path):
+    source = tmp_path / "source.png"
+    source.write_bytes(png_bytes())
+    intent = ImageIntent.from_mapping({
+        "operation": "upscale", "input_path": str(source), "output_path": str(tmp_path / "out.png"),
+        "upscale_factor": 2.0,
+    })
+    client = FakeClient({"data": []})
+    model = ModelInfo(
+        "RealESRGAN-x4plus", labels=("upscaling",), downloaded=True,
+        checkpoints={"main": "amd/realesrgan-x4plus:RealESRGAN_x4plus.pth"},
+    )
+
+    with pytest.raises(ValueError, match="fixed native upscale factor 4x"):
+        UpscaleAdapter(client).execute(intent, model)
+    assert client.calls == []
+
+
 def test_upscale_factor_requires_explicit_model_option_support(tmp_path):
     source = tmp_path / "source.png"
     source.write_bytes(png_bytes())

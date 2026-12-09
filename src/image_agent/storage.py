@@ -43,6 +43,85 @@ class OutputWriter:
                 except FileNotFoundError:
                     pass
 
+    def copy_to_new(
+        self,
+        source: str | os.PathLike[str],
+        destination: str | os.PathLike[str],
+    ) -> Path:
+        """Atomically copy a file to an exact destination without replacing it."""
+        source_path = Path(source)
+        if not source_path.is_file():
+            raise FileNotFoundError(f"Output file does not exist: {source_path}")
+
+        target = Path(destination)
+        if not target.name:
+            raise ValueError("Output path must name a file")
+        target.parent.mkdir(parents=True, exist_ok=True)
+
+        temporary_path: str | None = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="wb",
+                prefix=f".{target.name}.",
+                suffix=".tmp",
+                dir=target.parent,
+                delete=False,
+            ) as temporary:
+                temporary_path = temporary.name
+            shutil.copyfile(source_path, temporary_path)
+            with open(temporary_path, "rb") as temporary:
+                os.fsync(temporary.fileno())
+
+            # A hard link is atomic and refuses an existing file or symlink.
+            os.link(temporary_path, target)
+            return target
+        finally:
+            if temporary_path is not None:
+                try:
+                    os.unlink(temporary_path)
+                except FileNotFoundError:
+                    pass
+
+    def copy_to_replace(
+        self,
+        source: str | os.PathLike[str],
+        destination: str | os.PathLike[str],
+    ) -> Path:
+        """Atomically copy a file over a destination after explicit authorization."""
+        source_path = Path(source)
+        if not source_path.is_file():
+            raise FileNotFoundError(f"Output file does not exist: {source_path}")
+
+        target = Path(destination)
+        if not target.name:
+            raise ValueError("Output path must name a file")
+        if not target.parent.is_dir():
+            raise FileNotFoundError(f"Output directory does not exist: {target.parent}")
+
+        temporary_path: str | None = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="wb",
+                prefix=f".{target.name}.",
+                suffix=".tmp",
+                dir=target.parent,
+                delete=False,
+            ) as temporary:
+                temporary_path = temporary.name
+            shutil.copyfile(source_path, temporary_path)
+            with open(temporary_path, "rb") as temporary:
+                os.fsync(temporary.fileno())
+
+            os.replace(temporary_path, target)
+            temporary_path = None
+            return target
+        finally:
+            if temporary_path is not None:
+                try:
+                    os.unlink(temporary_path)
+                except FileNotFoundError:
+                    pass
+
     def copy_new(
         self,
         source: str | os.PathLike[str],

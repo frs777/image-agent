@@ -330,3 +330,21 @@ def test_generation_prompt_contract_requires_grammatical_english_translation():
     assert "gramatycznym językiem angielskim" in system_prompt
     assert "An old red tram traveling through rainy Krakow at night" in system_prompt
     assert "a/an" in system_prompt
+
+
+def test_generation_translation_uses_compact_prompt_and_preserves_scene_constraints():
+    client = FakeClient(['{"prompt":"A single pink dog, no forest, on a white background"}'])
+    interpreter = IntentInterpreter(client, model_id="Qwen2.5-1.5B-Instruct-GGUF-Q6_K")
+
+    translated = interpreter.translate_generation_prompt(
+        "Stwórz obraz jednego różowego psa, bez lasu, na białym tle"
+    )
+
+    assert translated == "A single pink dog, no forest, on a white background"
+    assert len(client.calls) == 1
+    system_prompt = client.calls[0][1][0]["content"]
+    assert len(system_prompt) < 3000
+    assert "kolor" in system_prompt.casefold()
+    assert "negatyw" in system_prompt.casefold() or "bez" in system_prompt.casefold()
+    assert "Deszcz nie oznacza śniegu" in system_prompt
+    assert client.calls[0][1][1]["content"] == "Stwórz obraz jednego różowego psa, bez lasu, na białym tle"

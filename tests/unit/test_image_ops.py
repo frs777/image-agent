@@ -279,3 +279,24 @@ def test_processor_checks_live_memory_headroom_before_decoding(monkeypatch, tmp_
 
     with pytest.raises(ImageResourceError, match="convert requires at least.*currently available"):
         ImageProcessor().convert(RGB, tmp_path / "out.png", "PNG")
+
+def test_available_image_output_formats_excludes_document_and_non_image_encoders():
+    from image_agent.image_ops import available_image_output_formats
+
+    formats = available_image_output_formats()
+
+    assert {"AVIF", "BMP", "GIF", "ICO", "JPEG", "JPEG2000", "PNG", "TIFF", "WEBP"} <= set(formats)
+    assert not {"PDF", "EPS", "PS", "IM", "HDF5", "GRIB"} & set(formats)
+
+@pytest.mark.parametrize(
+    "format_name,extension",
+    [
+        ("PNG", ".png"), ("JPEG", ".jpg"), ("WEBP", ".webp"),
+        ("AVIF", ".avif"), ("JPEG2000", ".jp2"), ("TIFF", ".tiff"),
+        ("ICO", ".ico"), ("QOI", ".qoi"), ("DDS", ".dds"),
+    ],
+)
+def test_graphic_output_format_has_a_registered_matching_extension(format_name, extension):
+    from image_agent.image_ops import preferred_output_extension
+
+    assert preferred_output_extension(format_name) == extension

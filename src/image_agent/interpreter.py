@@ -39,6 +39,34 @@ class IntentInterpreter:
             if prompt_path
             else (Path(__file__).parent / "prompts" / "intent_system.md")
         )
+        self._generation_prompt_path = (
+            Path(__file__).parent / "prompts" / "generation_system.md"
+        )
+
+    def translate_generation_prompt(self, user_text: str) -> str:
+        """Translate a GUI image description using a compact, generation-only prompt."""
+        if not isinstance(user_text, str) or not user_text.strip():
+            raise ValueError("user_text must be a non-empty string")
+        system_prompt = self._generation_prompt_path.read_text(encoding="utf-8")
+        response = self._client.chat_completion(
+            self.model_id,
+            [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_text.strip()},
+            ],
+            temperature=0.0,
+        )
+        payload = _extract_json_object(_assistant_content(response))
+        if set(payload) != {"prompt"}:
+            raise IntentInterpretationError(
+                "Generation translator must return only the prompt field"
+            )
+        translated = payload.get("prompt")
+        if not isinstance(translated, str) or not translated.strip():
+            raise IntentInterpretationError(
+                "Generation translator returned an empty or invalid prompt"
+            )
+        return translated.strip()
 
     def interpret(self, user_text: str, catalog: ModelCatalog) -> ImageIntent:
         if not isinstance(user_text, str) or not user_text.strip():

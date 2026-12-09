@@ -24,9 +24,11 @@ class FakeInterpreter:
     def __init__(self, intents):
         self.intents = list(intents)
         self.calls = []
+        self.model_ids = []
 
     def interpret(self, text, catalog):
         self.calls.append((text, catalog))
+        self.model_ids.append(getattr(self, "model_id", None))
         return self.intents.pop(0)
 
 
@@ -533,3 +535,134 @@ def test_dry_run_does_not_create_additional_output_copy(tmp_path):
     assert result.status == "dry_run"
     assert not output_dir.exists()
     assert not custom_output.parent.exists()
+
+
+def test_execute_intent_runs_local_convert_without_calling_interpreter(tmp_path):
+    source = tmp_path / "source.png"
+    Image.new("RGB", (8, 6), (10, 20, 30)).save(source)
+    output = tmp_path / "converted.jpg"
+    app = ImageApplication(
+        client=FakeClient([payload()]),
+        interpreter=FakeInterpreter([]),
+    )
+    intent = ImageIntent.from_mapping({
+        "operation": "convert",
+        "input_path": str(source),
+        "output_path": str(output),
+        "format": "JPEG",
+    })
+
+    result = app.execute_intent(intent)
+
+    assert result.operation == "convert"
+    assert result.status == "completed"
+    assert result.output_path == str(output)
+    assert result.details["format"] == "JPEG"
+    assert output.exists()
+
+
+def test_execute_intent_can_keep_explicit_output_in_private_staging(tmp_path):
+    source = tmp_path / "source.png"
+    Image.new("RGB", (8, 6), (10, 20, 30)).save(source)
+    staging = tmp_path / "private-staging" / "converted.jpg"
+    output_dir = tmp_path / "configured-output"
+    app = ImageApplication(
+        client=FakeClient([payload()]),
+        config=__import__("image_agent.config", fromlist=["AppConfig"]).AppConfig(
+            output_dir=str(output_dir)
+        ),
+        interpreter=FakeInterpreter([]),
+    )
+    intent = ImageIntent.from_mapping({
+        "operation": "convert",
+        "input_path": str(source),
+        "output_path": str(staging),
+        "format": "JPEG",
+    })
+
+    result = app.execute_intent(intent, copy_explicit_output=False)
+
+    assert result.output_path == str(staging)
+    assert staging.is_file()
+    assert not output_dir.exists()
+
+
+def test_run_uses_explicit_interpreter_model_for_this_request(tmp_path):
+    intent = ImageIntent.from_mapping({"operation": "generate", "prompt": "blue bird"})
+    client = FakeClient([payload(
+        model("SD-Turbo", ["image"]),
+        model("Qwen3-4B", ["chat"]),
+    )])
+    interpreter = FakeInterpreter([intent])
+    app = ImageApplication(client=client, interpreter=interpreter)
+
+    result = app.run(
+        "Wygeneruj niebieskiego ptaka",
+        dry_run=True,
+        interpreter_model_id="Qwen3-4B",
+        overrides={"model_id": "SD-Turbo", "output_path": str(tmp_path / "bird.png")},
+    )
+
+    assert result.status == "dry_run"
+    assert interpreter.model_ids == ["Qwen3-4B"]
+    assert not hasattr(interpreter, "model_id")
+
+
+def test_upscale_models_exposes_only_downloaded_upscaling_models():
+    client = FakeClient([payload(
+        model("RealESRGAN-x4plus", ["image", "upscaling"]),
+        {**model("NotDownloaded", ["upscaling"]), "downloaded": False},
+        model("SD-Turbo", ["image"]),
+    )])
+    app = ImageApplication(client=client, interpreter=FakeInterpreter([]))
+
+    models = app.upscale_models()
+
+    assert [item.id for item in models] == ["RealESRGAN-x4plus"]
+    assert client.calls == 1
+
+
+def test_generate_from_prompt_uses_compact_translation_and_selected_models(tmp_path):
+    from image_agent.config import AppConfig
+
+    class GenerationInterpreter:
+        model_id = "default-llm"
+
+        def __init__(self):
+            self.calls = []
+
+        def translate_generation_prompt(self, text):
+            self.calls.append((text, self.model_id))
+            return "A red tram in the rain"
+
+    client = FakeClient([payload(
+        {"id": "SD-Turbo", "labels": ["image"], "downloaded": True,
+         "recipe_options": {"steps": 4, "cfg_scale": 1.0}},
+        model("Qwen2.5-1.5B-Instruct-GGUF-Q6_K", ["chat"]),
+    )])
+    interpreter = GenerationInterpreter()
+    generated = type("Generated", (), {
+        "path": tmp_path / "tram.png", "model_id": "SD-Turbo", "width": 512,
+        "height": 512, "format": "PNG", "mode": "RGB", "file_size_bytes": 1234,
+    })()
+    adapter = FakeAdapter(generated)
+    app = ImageApplication(
+        client=client, config=AppConfig(output_dir=str(tmp_path)),
+        interpreter=interpreter, generation_adapter=adapter,
+    )
+
+    result = app.generate_from_prompt(
+        "Czerwony tramwaj w deszczu", model_id="SD-Turbo",
+        interpreter_model_id="Qwen2.5-1.5B-Instruct-GGUF-Q6_K",
+        steps=4, cfg_scale=1.0, output_path=str(tmp_path / "tram.png"),
+    )
+
+    assert result.status == "completed"
+    assert interpreter.calls == [("Czerwony tramwaj w deszczu", "Qwen2.5-1.5B-Instruct-GGUF-Q6_K")]
+    assert interpreter.model_id == "default-llm"
+    intent, selected_model = adapter.calls[0]
+    assert intent.prompt == "A red tram in the rain"
+    assert intent.model_id == "SD-Turbo"
+    assert intent.steps == 4
+    assert intent.cfg_scale == 1.0
+    assert selected_model.id == "SD-Turbo"

@@ -89,6 +89,11 @@ class ImageApplication:
             if "upscaling" not in model.labels
         )
 
+    def upscale_models(self):
+        """Return currently downloaded models that support image upscaling."""
+        catalog = ModelCatalog.from_api_payload(self._client.get_models())
+        return catalog.models_for("upscaling")
+
     def validate_processing(
         self,
         *,
@@ -219,22 +224,134 @@ class ImageApplication:
         *,
         dry_run: bool = False,
         overrides: Mapping[str, Any] | None = None,
+        interpreter_model_id: str | None = None,
+        copy_explicit_output: bool = True,
     ) -> ImageTaskResult:
         catalog = ModelCatalog.from_api_payload(self._client.get_models())
-        if self._uses_configured_interpreter:
-            self._interpreter.model_id = resolve_chat_model(
-                catalog, self._config.interpreter_model
-            )
-        intent = self._interpreter.interpret(user_text, catalog)
+        if interpreter_model_id is not None:
+            selected = catalog.by_id(interpreter_model_id)
+            if selected is None or not selected.downloaded or "chat" not in selected.labels:
+                raise ApplicationError(
+                    f"Interpreter model {interpreter_model_id!r} is not a downloaded chat model"
+                )
+            had_model_id = hasattr(self._interpreter, "model_id")
+            previous_model_id = getattr(self._interpreter, "model_id", None)
+            self._interpreter.model_id = selected.id
+            try:
+                intent = self._interpreter.interpret(user_text, catalog)
+            finally:
+                if had_model_id:
+                    self._interpreter.model_id = previous_model_id
+                else:
+                    delattr(self._interpreter, "model_id")
+        else:
+            if self._uses_configured_interpreter:
+                self._interpreter.model_id = resolve_chat_model(
+                    catalog, self._config.interpreter_model
+                )
+            intent = self._interpreter.interpret(user_text, catalog)
         if overrides:
             intent_values = _intent_to_dict(intent)
-            unsupported = set(overrides) - {"model_id", "width", "height", "steps", "cfg_scale", "seed", "output_path"}
+            unsupported = set(overrides) - {
+                "model_id", "width", "height", "steps", "cfg_scale", "seed", "output_path"
+            }
             if unsupported:
-                raise ApplicationError("Unsupported CLI override(s): " + ", ".join(sorted(unsupported)))
+                raise ApplicationError(
+                    "Unsupported CLI override(s): " + ", ".join(sorted(unsupported))
+                )
             if intent.operation is not ImageOperation.GENERATE and set(overrides) - {"output_path"}:
-                raise ApplicationError("--model, --width, --height, --steps, --cfg-scale and --seed apply only to generate")
-            intent_values.update({key: value for key, value in overrides.items() if value is not None})
+                raise ApplicationError(
+                    "--model, --width, --height, --steps, --cfg-scale and --seed apply only to generate"
+                )
+            intent_values.update({
+                key: value for key, value in overrides.items() if value is not None
+            })
             intent = ImageIntent.from_mapping(intent_values)
+        return self.execute_intent(
+            intent,
+            dry_run=dry_run,
+            copy_explicit_output=copy_explicit_output,
+            catalog=catalog,
+        )
+
+    def generate_from_prompt(
+        self,
+        user_text: str,
+        *,
+        model_id: str,
+        interpreter_model_id: str,
+        width: int | None = None,
+        height: int | None = None,
+        steps: int | None = None,
+        cfg_scale: float | None = None,
+        output_path: str,
+        dry_run: bool = False,
+        copy_explicit_output: bool = False,
+    ) -> ImageTaskResult:
+        """Translate and execute a GUI generation request without the full CLI intent prompt."""
+        if not isinstance(user_text, str) or not user_text.strip():
+            raise ValueError("user_text must be a non-empty string")
+        catalog = ModelCatalog.from_api_payload(self._client.get_models())
+        image_model = catalog.by_id(model_id)
+        if (
+            image_model is None
+            or not image_model.downloaded
+            or "image" not in image_model.labels
+            or "upscaling" in image_model.labels
+        ):
+            raise ApplicationError(
+                f"Generation model {model_id!r} is not a downloaded image-generation model"
+            )
+        selected_interpreter = catalog.by_id(interpreter_model_id)
+        if (
+            selected_interpreter is None
+            or not selected_interpreter.downloaded
+            or "chat" not in selected_interpreter.labels
+        ):
+            raise ApplicationError(
+                f"Interpreter model {interpreter_model_id!r} is not a downloaded chat model"
+            )
+
+        had_model_id = hasattr(self._interpreter, "model_id")
+        previous_model_id = getattr(self._interpreter, "model_id", None)
+        self._interpreter.model_id = selected_interpreter.id
+        try:
+            translated_prompt = self._interpreter.translate_generation_prompt(user_text)
+        finally:
+            if had_model_id:
+                self._interpreter.model_id = previous_model_id
+            else:
+                delattr(self._interpreter, "model_id")
+
+        intent = ImageIntent.from_mapping({
+            "operation": "generate",
+            "prompt": translated_prompt,
+            "model_id": image_model.id,
+            "width": width,
+            "height": height,
+            "steps": steps,
+            "cfg_scale": cfg_scale,
+            "output_path": output_path,
+        })
+        return self.execute_intent(
+            intent,
+            dry_run=dry_run,
+            copy_explicit_output=copy_explicit_output,
+            catalog=catalog,
+        )
+
+    def execute_intent(
+        self,
+        intent: ImageIntent,
+        *,
+        dry_run: bool = False,
+        copy_explicit_output: bool = True,
+        catalog: ModelCatalog | None = None,
+    ) -> ImageTaskResult:
+        """Execute a validated structured intent without invoking the language interpreter."""
+        if not isinstance(intent, ImageIntent):
+            raise TypeError("intent must be an ImageIntent")
+        catalog = catalog or ModelCatalog.from_api_payload(self._client.get_models())
         explicit_output_path = intent.output_path is not None
         if intent.output_path is None:
             default_path = _default_output_path(intent, self._config.output_dir)
@@ -244,7 +361,9 @@ class ImageApplication:
                     "output_path": str(default_path),
                 })
         try:
-            route = self._router.select(intent.operation, catalog, requested_model=intent.model_id)
+            route = self._router.select(
+                intent.operation, catalog, requested_model=intent.model_id
+            )
         except ModelSelectionRequired as exc:
             return ImageTaskResult(
                 operation=intent.operation.value,
@@ -276,35 +395,32 @@ class ImageApplication:
             )
         if intent.operation is ImageOperation.GENERATE:
             result = self._generation.execute(intent, _require_model(route))
-            return self._copy_explicit_output(
-                _result_from_image(intent, route, result), explicit_output_path=explicit_output_path
-            )
-        if intent.operation is ImageOperation.UPSCALE:
+            task_result = _result_from_image(intent, route, result)
+        elif intent.operation is ImageOperation.UPSCALE:
             result = self._upscale.execute(intent, _require_model(route))
-            return self._copy_explicit_output(
-                _result_from_image(intent, route, result), explicit_output_path=explicit_output_path
-            )
-        if intent.operation is ImageOperation.RESIZE:
+            task_result = _result_from_image(intent, route, result)
+        elif intent.operation is ImageOperation.RESIZE:
             output = self._images.resize(
                 intent.input_path, intent.output_path, intent.width, intent.height
             )
-            return self._copy_explicit_output(
-                _result_from_path(intent.operation, route, output, self._inspector),
-                explicit_output_path=explicit_output_path,
+            task_result = _result_from_path(
+                intent.operation, route, output, self._inspector
             )
-        if intent.operation is ImageOperation.CONVERT:
-            output = self._images.convert(intent.input_path, intent.output_path, intent.format)
-            return self._copy_explicit_output(
-                _result_from_path(intent.operation, route, output, self._inspector),
-                explicit_output_path=explicit_output_path,
+        elif intent.operation is ImageOperation.CONVERT:
+            output = self._images.convert(
+                intent.input_path, intent.output_path, intent.format
             )
-        if intent.operation is ImageOperation.PALETTE:
-            output = self._images.quantize(intent.input_path, intent.output_path, intent.colors)
-            return self._copy_explicit_output(
-                _result_from_path(intent.operation, route, output, self._inspector),
-                explicit_output_path=explicit_output_path,
+            task_result = _result_from_path(
+                intent.operation, route, output, self._inspector
             )
-        if intent.operation is ImageOperation.COMPRESS:
+        elif intent.operation is ImageOperation.PALETTE:
+            output = self._images.quantize(
+                intent.input_path, intent.output_path, intent.colors
+            )
+            task_result = _result_from_path(
+                intent.operation, route, output, self._inspector
+            )
+        elif intent.operation is ImageOperation.COMPRESS:
             compressed = self._images.compress(
                 intent.input_path, intent.output_path, intent.max_bytes
             )
@@ -316,7 +432,7 @@ class ImageApplication:
                 "limit_met": compressed.limit_met,
                 "bytes_saved": compressed.original_size_bytes - compressed.file_size_bytes,
             })
-            result = ImageTaskResult(
+            task_result = ImageTaskResult(
                 operation=intent.operation.value,
                 status="completed" if compressed.limit_met else "limit_not_met",
                 adapter_id=route.adapter_id,
@@ -324,10 +440,7 @@ class ImageApplication:
                 output_path=str(compressed.path),
                 details=info,
             )
-            return self._copy_explicit_output(
-                result, explicit_output_path=explicit_output_path
-            )
-        if intent.operation is ImageOperation.INSPECT:
+        elif intent.operation is ImageOperation.INSPECT:
             info = self._inspector.inspect(intent.input_path)
             return ImageTaskResult(
                 operation=intent.operation.value,
@@ -337,7 +450,16 @@ class ImageApplication:
                 output_path=None,
                 details=_info_to_dict(info),
             )
-        raise ApplicationError(f"Operation is not implemented: {intent.operation.value}")
+        else:
+            raise ApplicationError(
+                f"Operation is not implemented: {intent.operation.value}"
+            )
+
+        if copy_explicit_output:
+            return self._copy_explicit_output(
+                task_result, explicit_output_path=explicit_output_path
+            )
+        return task_result
 
     def _copy_explicit_output(
         self,

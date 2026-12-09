@@ -37,9 +37,46 @@ def upscale_preset_plan(preset: str) -> dict[str, object]:
 
 
 def available_output_formats() -> tuple[str, ...]:
-    """Return output formats with encoders available in the current Pillow runtime."""
+    """Return every output encoder available in the current Pillow runtime."""
     Image.init()
     return tuple(sorted(Image.SAVE))
+
+
+# Raster/texture image formats only. Pillow also exposes document and container
+# writers (PDF, EPS, HDF5, etc.); those are intentionally not offered as images.
+_IMAGE_OUTPUT_FORMATS = (
+    "PNG", "JPEG", "WEBP", "AVIF", "BMP", "GIF", "TIFF", "ICO",
+    "JPEG2000", "TGA", "DDS", "DIB", "PCX", "PPM", "QOI", "SGI",
+)
+
+
+def available_image_output_formats() -> tuple[str, ...]:
+    """Return supported graphical formats, excluding document/container writers."""
+    Image.init()
+    return tuple(name for name in _IMAGE_OUTPUT_FORMATS if name in Image.SAVE)
+
+
+_OUTPUT_EXTENSIONS = {
+    "PNG": ".png", "JPEG": ".jpg", "WEBP": ".webp", "AVIF": ".avif",
+    "BMP": ".bmp", "GIF": ".gif", "TIFF": ".tiff", "ICO": ".ico",
+    "JPEG2000": ".jp2", "TGA": ".tga", "DDS": ".dds", "DIB": ".dib",
+    "PCX": ".pcx", "PPM": ".ppm", "QOI": ".qoi",
+    "SGI": ".sgi",
+}
+
+
+def preferred_output_extension(output_format: str) -> str:
+    """Return a filename extension recognized by Pillow for the image format."""
+    normalized = output_format.strip().upper()
+    if normalized in {"JPG", "JPE"}:
+        normalized = "JPEG"
+    try:
+        extension = _OUTPUT_EXTENSIONS[normalized]
+    except KeyError as exc:
+        raise ValueError(f"Unsupported image output format: {output_format!r}") from exc
+    if Image.registered_extensions().get(extension) != normalized:
+        raise ValueError(f"No registered extension for image output format: {normalized}")
+    return extension
 
 
 class ImageInspector:

@@ -45,6 +45,20 @@ def test_write_new_cleans_temporary_file_when_target_exists(tmp_path):
     assert sorted(path.name for path in tmp_path.iterdir()) == ["existing.bin"]
 
 
+def test_copy_to_new_uses_exact_filename_and_never_overwrites(tmp_path):
+    source = tmp_path / "preview.png"
+    source.write_bytes(b"preview-image")
+    destination = tmp_path / "chosen-name.png"
+
+    copied = OutputWriter().copy_to_new(source, destination)
+
+    assert copied == destination
+    assert destination.read_bytes() == b"preview-image"
+    with pytest.raises(FileExistsError):
+        OutputWriter().copy_to_new(source, destination)
+    assert destination.read_bytes() == b"preview-image"
+
+
 def test_copy_new_preserves_source_and_chooses_non_overwriting_name(tmp_path):
     source_dir = tmp_path / "custom"
     output_dir = tmp_path / "lemonade"
@@ -72,3 +86,30 @@ def test_copy_new_creates_output_directory_and_does_not_leave_temp_files(tmp_pat
     assert copied == output_dir / "result.webp"
     assert copied.read_bytes() == b"webp-bytes"
     assert sorted(path.name for path in output_dir.iterdir()) == ["result.webp"]
+
+
+def test_copy_to_replace_atomically_replaces_an_existing_file(tmp_path):
+    source = tmp_path / "preview.png"
+    source.write_bytes(b"new-image-bytes")
+    destination = tmp_path / "chosen-name.png"
+    destination.write_bytes(b"old-image-bytes")
+
+    copied = OutputWriter().copy_to_replace(source, destination)
+
+    assert copied == destination
+    assert destination.read_bytes() == b"new-image-bytes"
+    assert source.read_bytes() == b"new-image-bytes"
+    assert sorted(path.name for path in tmp_path.iterdir()) == [
+        "chosen-name.png", "preview.png"
+    ]
+
+
+def test_copy_to_replace_preserves_existing_file_when_source_is_missing(tmp_path):
+    destination = tmp_path / "chosen-name.png"
+    destination.write_bytes(b"original-image")
+
+    with pytest.raises(FileNotFoundError):
+        OutputWriter().copy_to_replace(tmp_path / "missing.png", destination)
+
+    assert destination.read_bytes() == b"original-image"
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["chosen-name.png"]
