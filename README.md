@@ -310,3 +310,9 @@ Dotychczasowy `UpscaleAdapter` Lemonade pozostaje dostępny dla operacji kierowa
 ## CI Linux
 
 Workflow `.github/workflows/ci-linux.yml` uruchamia testy bez Lemonade, lint, build wheel i Project OS na Ubuntu. Osobny job opcjonalny instaluje extra `realesrgan` na runnerze CI i testuje lokalne checkpointy. Live Lemonade testy nie są uruchamiane w CI i wymagają osobnego środowiska.
+
+## Licencje
+
+- **Image Agent:** MIT License — szczegóły w pliku [`LICENSE`](LICENSE).
+- **Kod Real-ESRGAN:** BSD 3-Clause — zgodnie z [oficjalnym repozytorium](https://github.com/xinntao/Real-ESRGAN) i [plikiem licencji](https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE).
+- **Wagi modeli Real-ESRGAN (`.pth`):** w materiałach upstream nie znaleziono odrębnej, jednoznacznej deklaracji licencji dla tych plików. Licencji kodu nie należy automatycznie traktować jako potwierdzenia licencji wag. Przed ich dalszą redystrybucją należy zweryfikować warunki dotyczące konkretnych wag.

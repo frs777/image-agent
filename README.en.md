@@ -324,4 +324,6 @@ The `.github/workflows/ci-linux.yml` workflow runs application tests, linting, a
 
 ## License
 
-The project is distributed under the MIT License. See the `LICENSE` file for details.
+- **Image Agent:** MIT License. See the [`LICENSE`](LICENSE) file for details.
+- **Real-ESRGAN code:** BSD 3-Clause, as stated by the [official upstream repository](https://github.com/xinntao/Real-ESRGAN) and its [license file](https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE).
+- **Real-ESRGAN model weights (`.pth`):** the upstream materials reviewed do not contain a separate, unambiguous license statement for these files. The code license should not automatically be treated as confirmation of the weights' license. Verify the terms for the specific weights before redistributing them.
