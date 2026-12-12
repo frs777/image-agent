@@ -1,0 +1,11 @@
+{
+  "evidence_path": "tests/unit/test_application.py",
+  "finding_id": "F-001",
+  "registry_sha256": "sha256:312b0f1b6e760f8027ad54493710cf3f8a7aaef950f211b7a64bfb253ca128d4",
+  "schema_version": 1,
+  "snapshot_evidence": {
+    "tests/unit/test_application.py": "sha256:8ff74300c54a9a3c7a69c9f8194408eacb65fdba296e19d5c807876eb9a56264"
+  },
+  "source_path": ".agents/evidence/.finding-proof-staging-47a7e029f79243be983ea7c269221625/8ff74300c54a9a3c7a69c9f8194408eacb65fdba296e19d5c807876eb9a56264.bin",
+  "source_sha256": "sha256:8ff74300c54a9a3c7a69c9f8194408eacb65fdba296e19d5c807876eb9a56264"
+}

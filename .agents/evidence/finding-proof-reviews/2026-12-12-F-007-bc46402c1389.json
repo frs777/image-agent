@@ -1,0 +1,11 @@
+{
+  "evidence_path": "tests/unit/test_cli_image_processing.py",
+  "finding_id": "F-007",
+  "registry_sha256": "sha256:312b0f1b6e760f8027ad54493710cf3f8a7aaef950f211b7a64bfb253ca128d4",
+  "schema_version": 1,
+  "snapshot_evidence": {
+    "tests/unit/test_cli_image_processing.py": "sha256:bc46402c1389298fce3f3abdc3b3cf741a7e4b504319394c724c27017acf1dfd"
+  },
+  "source_path": ".agents/evidence/.finding-proof-staging-47a7e029f79243be983ea7c269221625/bc46402c1389298fce3f3abdc3b3cf741a7e4b504319394c724c27017acf1dfd.bin",
+  "source_sha256": "sha256:bc46402c1389298fce3f3abdc3b3cf741a7e4b504319394c724c27017acf1dfd"
+}

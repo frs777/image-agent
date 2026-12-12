@@ -1,0 +1,38 @@
+# Historical finding-proof archive
+
+- Created: 2026-12-12
+- Project OS release: 2.3.0
+- Original findings registry SHA-256: `sha256:312b0f1b6e760f8027ad54493710cf3f8a7aaef950f211b7a64bfb253ca128d4`
+- Exact historical Git blobs were recovered by path and SHA-256. Original proof hashes were preserved, not recalculated.
+- Each review JSON binds one finding/evidence path to the original registry digest and source blob digest.
+
+## Archived evidence
+
+| Finding | Evidence path | SHA-256 | Source Git commit | Archive | Review |
+|---|---|---|---|---|---|
+| F-001 | `image-agent-delegator/skills/image-agent-delegation/SKILL.md` | `sha256:612666a06ce344e1e511acfbcc881626599617ca10f8ffa56443a5823a5cbf5b` | `19cc898fe8ec03557d6a8692df8969e6564679e9` | `.agents/evidence/finding-proof-snapshots/612666a06ce344e1e511acfbcc881626599617ca10f8ffa56443a5823a5cbf5b.bin` | `.agents/evidence/finding-proof-reviews/2026-12-12-F-001-612666a06ce3.json` |
+| F-001 | `src/image_agent/application.py` | `sha256:232fdde7b26a653ac3ac486f383f76f4bc8b80c3cdabc73bee71ff76402a89a9` | `c7f626ac0432c159863cd7d7cc6c0e316bf4d538` | `.agents/evidence/finding-proof-snapshots/232fdde7b26a653ac3ac486f383f76f4bc8b80c3cdabc73bee71ff76402a89a9.bin` | `.agents/evidence/finding-proof-reviews/2026-12-12-F-001-232fdde7b26a.json` |
+| F-001 | `src/image_agent/storage.py` | `sha256:f5e86e194e6dd5b7df72125600f5c2447e8d27e4314c592af16e32ccfbc5e3ad` | `c7f626ac0432c159863cd7d7cc6c0e316bf4d538` | `.agents/evidence/finding-proof-snapshots/f5e86e194e6dd5b7df72125600f5c2447e8d27e4314c592af16e32ccfbc5e3ad.bin` | `.agents/evidence/finding-proof-reviews/2026-12-12-F-001-f5e86e194e6d.json` |
+| F-001 | `tests/unit/test_application.py` | `sha256:8ff74300c54a9a3c7a69c9f8194408eacb65fdba296e19d5c807876eb9a56264` | `c7f626ac0432c159863cd7d7cc6c0e316bf4d538` | `.agents/evidence/finding-proof-snapshots/8ff74300c54a9a3c7a69c9f8194408eacb65fdba296e19d5c807876eb9a56264.bin` | `.agents/evidence/finding-proof-reviews/2026-12-12-F-001-8ff74300c54a.json` |
+| F-001 | `tests/unit/test_storage.py` | `sha256:d4b5cb84202197aa6ff5aa96c428cd90195051a5a0d431b86ed072716357c844` | `c7f626ac0432c159863cd7d7cc6c0e316bf4d538` | `.agents/evidence/finding-proof-snapshots/d4b5cb84202197aa6ff5aa96c428cd90195051a5a0d431b86ed072716357c844.bin` | `.agents/evidence/finding-proof-reviews/2026-12-12-F-001-d4b5cb842021.json` |
+| F-005 | `src/image_agent/adapters/generation.py` | `sha256:027795dd0684e97b7ac94678af1a680fb0ac97f879c30129c5b41400e2a7303d` | `c7f626ac0432c159863cd7d7cc6c0e316bf4d538` | `.agents/evidence/finding-proof-snapshots/027795dd0684e97b7ac94678af1a680fb0ac97f879c30129c5b41400e2a7303d.bin` | `.agents/evidence/finding-proof-reviews/2026-12-12-F-005-027795dd0684.json` |
+| F-005 | `src/image_agent/adapters/realesrgan_v3.py` | `sha256:395310a8d7709a213d94e22491edaf68b77ae3c5ecdd34711779d7287f15de39` | `c7f626ac0432c159863cd7d7cc6c0e316bf4d538` | `.agents/evidence/finding-proof-snapshots/395310a8d7709a213d94e22491edaf68b77ae3c5ecdd34711779d7287f15de39.bin` | `.agents/evidence/finding-proof-reviews/2026-12-12-F-005-395310a8d770.json` |
+| F-005 | `src/image_agent/adapters/upscale.py` | `sha256:8a7220656fc0187e2f16f16eb64ae3996c20a463c4d560c37bf6bdb9441ed8db` | `c7f626ac0432c159863cd7d7cc6c0e316bf4d538` | `.agents/evidence/finding-proof-snapshots/8a7220656fc0187e2f16f16eb64ae3996c20a463c4d560c37bf6bdb9441ed8db.bin` | `.agents/evidence/finding-proof-reviews/2026-12-12-F-005-8a7220656fc0.json` |
+| F-005 | `src/image_agent/image_ops.py` | `sha256:bb6eb19d0c5fe29c6df5928f8b9db12098c672e3ed0f5e002579038fd98b5825` | `c7f626ac0432c159863cd7d7cc6c0e316bf4d538` | `.agents/evidence/finding-proof-snapshots/bb6eb19d0c5fe29c6df5928f8b9db12098c672e3ed0f5e002579038fd98b5825.bin` | `.agents/evidence/finding-proof-reviews/2026-12-12-F-005-bb6eb19d0c5f.json` |
+| F-005 | `tests/unit/test_generation_adapter.py` | `sha256:79849b10f5593af58250609317cbc18deeb0bc12a73434c17dad9e5bbccd4aa4` | `c7f626ac0432c159863cd7d7cc6c0e316bf4d538` | `.agents/evidence/finding-proof-snapshots/79849b10f5593af58250609317cbc18deeb0bc12a73434c17dad9e5bbccd4aa4.bin` | `.agents/evidence/finding-proof-reviews/2026-12-12-F-005-79849b10f559.json` |
+| F-005 | `tests/unit/test_image_ops.py` | `sha256:71f078360cac9d8f19f237b82c4611e08915a09427b67fdb7d83c2d3f2c3c7d7` | `c7f626ac0432c159863cd7d7cc6c0e316bf4d538` | `.agents/evidence/finding-proof-snapshots/71f078360cac9d8f19f237b82c4611e08915a09427b67fdb7d83c2d3f2c3c7d7.bin` | `.agents/evidence/finding-proof-reviews/2026-12-12-F-005-71f078360cac.json` |
+| F-005 | `tests/unit/test_realesrgan_v3.py` | `sha256:8b3291a0911a545c430f361d234998e6f0f64f96e7df52859b6aef1b7e616dfb` | `c7f626ac0432c159863cd7d7cc6c0e316bf4d538` | `.agents/evidence/finding-proof-snapshots/8b3291a0911a545c430f361d234998e6f0f64f96e7df52859b6aef1b7e616dfb.bin` | `.agents/evidence/finding-proof-reviews/2026-12-12-F-005-8b3291a0911a.json` |
+| F-007 | `src/image_agent/adapters/realesrgan_v3.py` | `sha256:395310a8d7709a213d94e22491edaf68b77ae3c5ecdd34711779d7287f15de39` | `c7f626ac0432c159863cd7d7cc6c0e316bf4d538` | `.agents/evidence/finding-proof-snapshots/395310a8d7709a213d94e22491edaf68b77ae3c5ecdd34711779d7287f15de39.bin` | `.agents/evidence/finding-proof-reviews/2026-12-12-F-007-395310a8d770.json` |
+| F-007 | `src/image_agent/application.py` | `sha256:232fdde7b26a653ac3ac486f383f76f4bc8b80c3cdabc73bee71ff76402a89a9` | `c7f626ac0432c159863cd7d7cc6c0e316bf4d538` | `.agents/evidence/finding-proof-snapshots/232fdde7b26a653ac3ac486f383f76f4bc8b80c3cdabc73bee71ff76402a89a9.bin` | `.agents/evidence/finding-proof-reviews/2026-12-12-F-007-232fdde7b26a.json` |
+| F-007 | `src/image_agent/cli.py` | `sha256:cbdf5e2d3af678dd5685962e3cf1b3b76074d136c07cd6fe33474be7252bd6e8` | `c7f626ac0432c159863cd7d7cc6c0e316bf4d538` | `.agents/evidence/finding-proof-snapshots/cbdf5e2d3af678dd5685962e3cf1b3b76074d136c07cd6fe33474be7252bd6e8.bin` | `.agents/evidence/finding-proof-reviews/2026-12-12-F-007-cbdf5e2d3af6.json` |
+| F-007 | `src/image_agent/image_ops.py` | `sha256:bb6eb19d0c5fe29c6df5928f8b9db12098c672e3ed0f5e002579038fd98b5825` | `c7f626ac0432c159863cd7d7cc6c0e316bf4d538` | `.agents/evidence/finding-proof-snapshots/bb6eb19d0c5fe29c6df5928f8b9db12098c672e3ed0f5e002579038fd98b5825.bin` | `.agents/evidence/finding-proof-reviews/2026-12-12-F-007-bb6eb19d0c5f.json` |
+| F-007 | `tests/unit/test_cli.py` | `sha256:8d855926a8679d8196ced90518d88dd6b3533c78cf6cac52a775dfc942ceb6a5` | `c7f626ac0432c159863cd7d7cc6c0e316bf4d538` | `.agents/evidence/finding-proof-snapshots/8d855926a8679d8196ced90518d88dd6b3533c78cf6cac52a775dfc942ceb6a5.bin` | `.agents/evidence/finding-proof-reviews/2026-12-12-F-007-8d855926a867.json` |
+| F-007 | `tests/unit/test_cli_image_processing.py` | `sha256:bc46402c1389298fce3f3abdc3b3cf741a7e4b504319394c724c27017acf1dfd` | `c7f626ac0432c159863cd7d7cc6c0e316bf4d538` | `.agents/evidence/finding-proof-snapshots/bc46402c1389298fce3f3abdc3b3cf741a7e4b504319394c724c27017acf1dfd.bin` | `.agents/evidence/finding-proof-reviews/2026-12-12-F-007-bc46402c1389.json` |
+| F-007 | `tests/unit/test_realesrgan_v3.py` | `sha256:8b3291a0911a545c430f361d234998e6f0f64f96e7df52859b6aef1b7e616dfb` | `c7f626ac0432c159863cd7d7cc6c0e316bf4d538` | `.agents/evidence/finding-proof-snapshots/8b3291a0911a545c430f361d234998e6f0f64f96e7df52859b6aef1b7e616dfb.bin` | `.agents/evidence/finding-proof-reviews/2026-12-12-F-007-8b3291a0911a.json` |
+
+## Integrity
+
+- Finding/evidence references archived: 19
+- Unique historical byte blobs: 15
+- Current source files remain unchanged.
+- Existing evidence_sha256 values are preserved; historical snapshot references are additive.

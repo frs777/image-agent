@@ -31,6 +31,38 @@
           "tests/unit/test_application.py": "sha256:8ff74300c54a9a3c7a69c9f8194408eacb65fdba296e19d5c807876eb9a56264",
           "tests/unit/test_storage.py": "sha256:d4b5cb84202197aa6ff5aa96c428cd90195051a5a0d431b86ed072716357c844"
         },
+        "evidence_snapshots": {
+          "image-agent-delegator/skills/image-agent-delegation/SKILL.md": {
+            "path": ".agents/evidence/finding-proof-snapshots/612666a06ce344e1e511acfbcc881626599617ca10f8ffa56443a5823a5cbf5b.bin",
+            "registry_sha256": "sha256:312b0f1b6e760f8027ad54493710cf3f8a7aaef950f211b7a64bfb253ca128d4",
+            "review_sha256": "sha256:8711730fd75fa490a1e7be1430495d0601f2416d8aabc7a473626f17042e505f",
+            "source_release": "2.3.0"
+          },
+          "src/image_agent/application.py": {
+            "path": ".agents/evidence/finding-proof-snapshots/232fdde7b26a653ac3ac486f383f76f4bc8b80c3cdabc73bee71ff76402a89a9.bin",
+            "registry_sha256": "sha256:312b0f1b6e760f8027ad54493710cf3f8a7aaef950f211b7a64bfb253ca128d4",
+            "review_sha256": "sha256:1e39fbd848b957fba1566353e15b856f65b4cac3f5d0eb2c7ce3b8d7918b20b5",
+            "source_release": "2.3.0"
+          },
+          "src/image_agent/storage.py": {
+            "path": ".agents/evidence/finding-proof-snapshots/f5e86e194e6dd5b7df72125600f5c2447e8d27e4314c592af16e32ccfbc5e3ad.bin",
+            "registry_sha256": "sha256:312b0f1b6e760f8027ad54493710cf3f8a7aaef950f211b7a64bfb253ca128d4",
+            "review_sha256": "sha256:afeba9292b69e1a175d617bf5f14e1fec71db3cbe3c4eb06cf5356b125262ec2",
+            "source_release": "2.3.0"
+          },
+          "tests/unit/test_application.py": {
+            "path": ".agents/evidence/finding-proof-snapshots/8ff74300c54a9a3c7a69c9f8194408eacb65fdba296e19d5c807876eb9a56264.bin",
+            "registry_sha256": "sha256:312b0f1b6e760f8027ad54493710cf3f8a7aaef950f211b7a64bfb253ca128d4",
+            "review_sha256": "sha256:95b7398c3538f3b6e326904193414ab4e5fa9606ed8e631c4278b4e7c66a0b60",
+            "source_release": "2.3.0"
+          },
+          "tests/unit/test_storage.py": {
+            "path": ".agents/evidence/finding-proof-snapshots/d4b5cb84202197aa6ff5aa96c428cd90195051a5a0d431b86ed072716357c844.bin",
+            "registry_sha256": "sha256:312b0f1b6e760f8027ad54493710cf3f8a7aaef950f211b7a64bfb253ca128d4",
+            "review_sha256": "sha256:bad0843346eefdb9220fac44da4f4ac877b6efc4f9f7c72150997d5be2aaf250",
+            "source_release": "2.3.0"
+          }
+        },
         "owner": "engineering-project-os",
         "schema_version": 1
       },
@@ -144,6 +176,50 @@
           "tests/unit/test_realesrgan_v3.py": "sha256:8b3291a0911a545c430f361d234998e6f0f64f96e7df52859b6aef1b7e616dfb",
           "tests/unit/test_resources.py": "sha256:0445dd8037f77211cdc7e8e57fe4037013dd1430e32252e6567ed14634f2933a"
         },
+        "evidence_snapshots": {
+          "src/image_agent/adapters/generation.py": {
+            "path": ".agents/evidence/finding-proof-snapshots/027795dd0684e97b7ac94678af1a680fb0ac97f879c30129c5b41400e2a7303d.bin",
+            "registry_sha256": "sha256:312b0f1b6e760f8027ad54493710cf3f8a7aaef950f211b7a64bfb253ca128d4",
+            "review_sha256": "sha256:98886e52525f8cff23929a299f819d04f3d7e26daf270d5825bdfac3bdafacb6",
+            "source_release": "2.3.0"
+          },
+          "src/image_agent/adapters/realesrgan_v3.py": {
+            "path": ".agents/evidence/finding-proof-snapshots/395310a8d7709a213d94e22491edaf68b77ae3c5ecdd34711779d7287f15de39.bin",
+            "registry_sha256": "sha256:312b0f1b6e760f8027ad54493710cf3f8a7aaef950f211b7a64bfb253ca128d4",
+            "review_sha256": "sha256:a3ec3e876bf572f8212b2f9994b783a33f29281ea860bdfae03758771d7fe844",
+            "source_release": "2.3.0"
+          },
+          "src/image_agent/adapters/upscale.py": {
+            "path": ".agents/evidence/finding-proof-snapshots/8a7220656fc0187e2f16f16eb64ae3996c20a463c4d560c37bf6bdb9441ed8db.bin",
+            "registry_sha256": "sha256:312b0f1b6e760f8027ad54493710cf3f8a7aaef950f211b7a64bfb253ca128d4",
+            "review_sha256": "sha256:4be336cc67092dde28eb93053870bc01a65fdf962cdf331c90257530cc0ef868",
+            "source_release": "2.3.0"
+          },
+          "src/image_agent/image_ops.py": {
+            "path": ".agents/evidence/finding-proof-snapshots/bb6eb19d0c5fe29c6df5928f8b9db12098c672e3ed0f5e002579038fd98b5825.bin",
+            "registry_sha256": "sha256:312b0f1b6e760f8027ad54493710cf3f8a7aaef950f211b7a64bfb253ca128d4",
+            "review_sha256": "sha256:91e8ace24512abeaea94d4bc3581eeff3346083aae27e990503bd99121027ee5",
+            "source_release": "2.3.0"
+          },
+          "tests/unit/test_generation_adapter.py": {
+            "path": ".agents/evidence/finding-proof-snapshots/79849b10f5593af58250609317cbc18deeb0bc12a73434c17dad9e5bbccd4aa4.bin",
+            "registry_sha256": "sha256:312b0f1b6e760f8027ad54493710cf3f8a7aaef950f211b7a64bfb253ca128d4",
+            "review_sha256": "sha256:2c15dfa953e1048ed156580174e512e91ed2305a6cbe992c40b48c11e53c0be9",
+            "source_release": "2.3.0"
+          },
+          "tests/unit/test_image_ops.py": {
+            "path": ".agents/evidence/finding-proof-snapshots/71f078360cac9d8f19f237b82c4611e08915a09427b67fdb7d83c2d3f2c3c7d7.bin",
+            "registry_sha256": "sha256:312b0f1b6e760f8027ad54493710cf3f8a7aaef950f211b7a64bfb253ca128d4",
+            "review_sha256": "sha256:372daa5a5a36eb0225273796049f720c518c0b0a6e1dbbd3666e9ec20fdfeb6a",
+            "source_release": "2.3.0"
+          },
+          "tests/unit/test_realesrgan_v3.py": {
+            "path": ".agents/evidence/finding-proof-snapshots/8b3291a0911a545c430f361d234998e6f0f64f96e7df52859b6aef1b7e616dfb.bin",
+            "registry_sha256": "sha256:312b0f1b6e760f8027ad54493710cf3f8a7aaef950f211b7a64bfb253ca128d4",
+            "review_sha256": "sha256:c56bd510565487cf19fb0d1328cf95999b30a9405a1e220c0ed2c257d5fb46fe",
+            "source_release": "2.3.0"
+          }
+        },
         "owner": "engineering-project-os",
         "schema_version": 1
       },
@@ -204,6 +280,50 @@
           "tests/unit/test_cli.py": "sha256:8d855926a8679d8196ced90518d88dd6b3533c78cf6cac52a775dfc942ceb6a5",
           "tests/unit/test_cli_image_processing.py": "sha256:bc46402c1389298fce3f3abdc3b3cf741a7e4b504319394c724c27017acf1dfd",
           "tests/unit/test_realesrgan_v3.py": "sha256:8b3291a0911a545c430f361d234998e6f0f64f96e7df52859b6aef1b7e616dfb"
+        },
+        "evidence_snapshots": {
+          "src/image_agent/adapters/realesrgan_v3.py": {
+            "path": ".agents/evidence/finding-proof-snapshots/395310a8d7709a213d94e22491edaf68b77ae3c5ecdd34711779d7287f15de39.bin",
+            "registry_sha256": "sha256:312b0f1b6e760f8027ad54493710cf3f8a7aaef950f211b7a64bfb253ca128d4",
+            "review_sha256": "sha256:b3d15b56f7c9d83c1e9a18992df1ddf3f08b0411d80efb3f1145f66244f5f5fc",
+            "source_release": "2.3.0"
+          },
+          "src/image_agent/application.py": {
+            "path": ".agents/evidence/finding-proof-snapshots/232fdde7b26a653ac3ac486f383f76f4bc8b80c3cdabc73bee71ff76402a89a9.bin",
+            "registry_sha256": "sha256:312b0f1b6e760f8027ad54493710cf3f8a7aaef950f211b7a64bfb253ca128d4",
+            "review_sha256": "sha256:bb659c18a04017e6f39da27f55b2241ddf7b2b1200436efa15ebe0d31b8314b8",
+            "source_release": "2.3.0"
+          },
+          "src/image_agent/cli.py": {
+            "path": ".agents/evidence/finding-proof-snapshots/cbdf5e2d3af678dd5685962e3cf1b3b76074d136c07cd6fe33474be7252bd6e8.bin",
+            "registry_sha256": "sha256:312b0f1b6e760f8027ad54493710cf3f8a7aaef950f211b7a64bfb253ca128d4",
+            "review_sha256": "sha256:d645743d52ae21b24bcb43d1d814ed65a5d792f841dda4626c14d65fa80322dc",
+            "source_release": "2.3.0"
+          },
+          "src/image_agent/image_ops.py": {
+            "path": ".agents/evidence/finding-proof-snapshots/bb6eb19d0c5fe29c6df5928f8b9db12098c672e3ed0f5e002579038fd98b5825.bin",
+            "registry_sha256": "sha256:312b0f1b6e760f8027ad54493710cf3f8a7aaef950f211b7a64bfb253ca128d4",
+            "review_sha256": "sha256:c6ff6da46c00a60854cbd8afcbfadd0db0de7ad20d10a88d677190fc70eee337",
+            "source_release": "2.3.0"
+          },
+          "tests/unit/test_cli.py": {
+            "path": ".agents/evidence/finding-proof-snapshots/8d855926a8679d8196ced90518d88dd6b3533c78cf6cac52a775dfc942ceb6a5.bin",
+            "registry_sha256": "sha256:312b0f1b6e760f8027ad54493710cf3f8a7aaef950f211b7a64bfb253ca128d4",
+            "review_sha256": "sha256:9714b657fdaf89dc2d54452a0bb7e7b9422771aad90e247501cae7c611f6dde6",
+            "source_release": "2.3.0"
+          },
+          "tests/unit/test_cli_image_processing.py": {
+            "path": ".agents/evidence/finding-proof-snapshots/bc46402c1389298fce3f3abdc3b3cf741a7e4b504319394c724c27017acf1dfd.bin",
+            "registry_sha256": "sha256:312b0f1b6e760f8027ad54493710cf3f8a7aaef950f211b7a64bfb253ca128d4",
+            "review_sha256": "sha256:2e024e6bb46baaa022315d0556c12340b61a07ccaf06c84de48fbc8c5e4a8201",
+            "source_release": "2.3.0"
+          },
+          "tests/unit/test_realesrgan_v3.py": {
+            "path": ".agents/evidence/finding-proof-snapshots/8b3291a0911a545c430f361d234998e6f0f64f96e7df52859b6aef1b7e616dfb.bin",
+            "registry_sha256": "sha256:312b0f1b6e760f8027ad54493710cf3f8a7aaef950f211b7a64bfb253ca128d4",
+            "review_sha256": "sha256:601f87243ae1e45491978dc87a7fe1ab5a59c4692dc2c8dd046afb67a239a0e1",
+            "source_release": "2.3.0"
+          }
         },
         "owner": "engineering-project-os",
         "schema_version": 1

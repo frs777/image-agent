@@ -1,0 +1,11 @@
+{
+  "evidence_path": "src/image_agent/adapters/realesrgan_v3.py",
+  "finding_id": "F-005",
+  "registry_sha256": "sha256:312b0f1b6e760f8027ad54493710cf3f8a7aaef950f211b7a64bfb253ca128d4",
+  "schema_version": 1,
+  "snapshot_evidence": {
+    "src/image_agent/adapters/realesrgan_v3.py": "sha256:395310a8d7709a213d94e22491edaf68b77ae3c5ecdd34711779d7287f15de39"
+  },
+  "source_path": ".agents/evidence/.finding-proof-staging-47a7e029f79243be983ea7c269221625/395310a8d7709a213d94e22491edaf68b77ae3c5ecdd34711779d7287f15de39.bin",
+  "source_sha256": "sha256:395310a8d7709a213d94e22491edaf68b77ae3c5ecdd34711779d7287f15de39"
+}

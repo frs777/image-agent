@@ -1,0 +1,11 @@
+{
+  "evidence_path": "image-agent-delegator/skills/image-agent-delegation/SKILL.md",
+  "finding_id": "F-001",
+  "registry_sha256": "sha256:312b0f1b6e760f8027ad54493710cf3f8a7aaef950f211b7a64bfb253ca128d4",
+  "schema_version": 1,
+  "snapshot_evidence": {
+    "image-agent-delegator/skills/image-agent-delegation/SKILL.md": "sha256:612666a06ce344e1e511acfbcc881626599617ca10f8ffa56443a5823a5cbf5b"
+  },
+  "source_path": ".agents/evidence/.finding-proof-staging-47a7e029f79243be983ea7c269221625/612666a06ce344e1e511acfbcc881626599617ca10f8ffa56443a5823a5cbf5b.bin",
+  "source_sha256": "sha256:612666a06ce344e1e511acfbcc881626599617ca10f8ffa56443a5823a5cbf5b"
+}
