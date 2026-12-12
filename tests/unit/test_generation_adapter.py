@@ -281,3 +281,44 @@ def test_soft_pixel_cap_is_reported_as_advisory_not_enforced(tmp_path):
     assert len(warnings) == 1
     assert "advisory soft_pixel_cap=1048576" in warnings[0]
     assert "will not silently reduce" in warnings[0]
+
+def test_sdxl_base_generation_uses_euler_a_sampler_by_default(tmp_path):
+    client = FakeClient({"data": [{"b64_json": base64.b64encode(png_bytes()).decode()}]})
+    intent = ImageIntent.from_mapping({
+        "operation": "generate",
+        "prompt": "red apple",
+        "output_path": str(tmp_path / "sdxl-base.png"),
+    })
+    model = ModelInfo(
+        "SDXL-Base-1.0",
+        labels=("image",),
+        downloaded=True,
+        recipe_options={"width": 1024, "height": 1024, "steps": 20, "cfg_scale": 7.5},
+    )
+
+    GenerationAdapter(client).execute(intent, model)
+
+    assert client.calls == [(
+        "SDXL-Base-1.0",
+        "red apple",
+        {"sample_method": "euler_a"},
+    )]
+
+
+def test_sdxl_turbo_does_not_receive_sdxl_base_sampler_override(tmp_path):
+    client = FakeClient({"data": [{"b64_json": base64.b64encode(png_bytes()).decode()}]})
+    intent = ImageIntent.from_mapping({
+        "operation": "generate",
+        "prompt": "red apple",
+        "output_path": str(tmp_path / "sdxl-turbo.png"),
+    })
+    model = ModelInfo(
+        "SDXL-Turbo",
+        labels=("image",),
+        downloaded=True,
+        recipe_options={"width": 512, "height": 512, "steps": 4, "cfg_scale": 1.0},
+    )
+
+    GenerationAdapter(client).execute(intent, model)
+
+    assert client.calls == [("SDXL-Turbo", "red apple", {})]

@@ -47,7 +47,8 @@ ColumnLayout {
     }
 
     FormLabel { text: root.english ? "Target format" : "Format docelowy" }
-    ComboBox {
+    ThemedComboBox {
+        darkMode: root.darkMode
         id: formatSelector
         objectName: "convertFormatSelector"
         Layout.fillWidth: true

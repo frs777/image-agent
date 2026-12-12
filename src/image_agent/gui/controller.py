@@ -98,6 +98,7 @@ class ImageAgentController(QObject):
 
     SUPPORTED_FORMATS = available_image_output_formats()
     LOCAL_UPSCALE_MODEL = "Real-ESRGAN v3 (local)"
+    PREFERRED_INTERPRETER_MODEL = "Qwen2.5-1.5B"
 
     def __init__(
         self,
@@ -133,7 +134,7 @@ class ImageAgentController(QObject):
 
     @Property(str, constant=True)
     def iconUrl(self) -> str:
-        icon_path = Path(__file__).resolve().parents[3] / "image4.svg"
+        icon_path = Path(__file__).resolve().parents[1] / "assets" / "image-agent.svg"
         return QUrl.fromLocalFile(str(icon_path)).toString() if icon_path.is_file() else ""
 
     @Property(bool, notify=busyChanged)
@@ -169,9 +170,23 @@ class ImageAgentController(QObject):
     def interpreterModels(self) -> list[str]:
         return list(self._interpreter_models)
 
+    @Property(str, constant=True)
+    def preferredInterpreterModel(self) -> str:
+        return self.PREFERRED_INTERPRETER_MODEL
+
     @Property(list, notify=modelsChanged)
     def upscaleModels(self) -> list[str]:
         return list(self._upscale_models)
+
+    @Property(str, constant=True)
+    def localUpscaleModel(self) -> str:
+        return self.LOCAL_UPSCALE_MODEL
+
+    @Slot(str, bool, result=list)
+    def generationUpscaleScaleOptions(
+        self, model_id: str, english: bool = False
+    ) -> list[str]:
+        return self.upscaleScaleOptions(model_id, english)
 
     @Slot(str, bool, result=list)
     def upscaleScaleOptions(self, model_id: str, english: bool = False) -> list[str]:
@@ -272,7 +287,15 @@ class ImageAgentController(QObject):
         def loaded(models: dict[str, Any], _elapsed: float, _warnings: list[str]) -> None:
             self._generation_models = models["generation"]
             self._generation_model_defaults = models["generation_defaults"]
-            self._interpreter_models = models["interpreter"]
+            interpreter_models = models["interpreter"]
+            preferred = self.PREFERRED_INTERPRETER_MODEL.casefold()
+            self._interpreter_models = sorted(
+                interpreter_models,
+                key=lambda model_id: (
+                    preferred not in model_id.casefold(),
+                    model_id.casefold(),
+                ),
+            )
             self._upscale_models = models["upscale"]
             self._upscale_model_infos = models["upscale_infos"]
             self.modelsChanged.emit()
@@ -280,7 +303,7 @@ class ImageAgentController(QObject):
 
         self._launch(load, loaded, "Pobieranie katalogu modeli")
 
-    @Slot(str, str, str, str, str, str, str, str)
+    @Slot(str, str, str, str, str, str, str, str, str, str)
     def startGeneration(
         self,
         prompt: str,
@@ -291,6 +314,8 @@ class ImageAgentController(QObject):
         steps_text: str,
         cfg_scale_text: str,
         output_format: str,
+        upscale_model_id: str = "",
+        upscale_factor_text: str = "0",
     ) -> None:
         if not self._can_start_operation():
             return
@@ -307,6 +332,11 @@ class ImageAgentController(QObject):
             defaults = self._generation_model_defaults.get(model_id, {})
             steps = self._optional_int(steps_text, "liczba kroków")
             cfg_scale = self._optional_float(cfg_scale_text, "Skala CFG")
+            upscale_factor = float(upscale_factor_text or "0")
+            if not isfinite(upscale_factor) or upscale_factor < 0:
+                raise ValueError("Mnożnik skalowania musi być skończoną liczbą nieujemną")
+            if 0 < upscale_factor <= 1:
+                raise ValueError("Mnożnik skalowania musi wynosić 0 lub być większy od 1")
             if steps is None:
                 steps = defaults.get("steps")
             if cfg_scale is None:
@@ -316,6 +346,9 @@ class ImageAgentController(QObject):
             return
         if (width is None) != (height is None):
             self._set_error("Podaj jednocześnie szerokość i wysokość")
+            return
+        if upscale_factor > 0 and not upscale_model_id:
+            self._set_error("Wybierz model skalujący")
             return
         staging = self._new_staging_directory()
         generated_path = staging / "generated.png"
@@ -335,10 +368,32 @@ class ImageAgentController(QObject):
                 copy_explicit_output=False,
             )
             self._require_completed_result(result)
+            if upscale_factor > 0:
+                upscaled_path = staging / "generated-upscaled.png"
+                if upscale_model_id == self.LOCAL_UPSCALE_MODEL:
+                    preset = f"{upscale_factor:.15g}x"
+                    self._application.validate_processing(resize_preset=preset)
+                    result = self._application.process_file(
+                        str(generated_path),
+                        resize_preset=preset,
+                        output_path=str(upscaled_path),
+                    )
+                else:
+                    intent = ImageIntent.from_mapping({
+                        "operation": "upscale",
+                        "input_path": str(generated_path),
+                        "output_path": str(upscaled_path),
+                        "model_id": upscale_model_id,
+                        "upscale_factor": upscale_factor,
+                    })
+                    result = self._application.execute_intent(
+                        intent, copy_explicit_output=False
+                    )
+                self._require_completed_result(result)
             if output_format == "PNG":
                 return result
             converted = self._application.process_file(
-                str(generated_path),
+                result.output_path,
                 output_format=output_format,
                 output_path=str(final_path),
             )

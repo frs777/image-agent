@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "next_id": 12,
+  "next_id": 13,
   "requests": [
     {
       "id": "R-001",
@@ -173,6 +173,20 @@
         "cli-operation-matrix"
       ],
       "decision": "Implemented and verified under the existing CLI operation acceptance gate. Evidence: .agents/evidence/2026-12-07-single-pass-upscale-and-zero-x-flow.md; focused regression suite 132 passed, full suite 350 passed/14 opt-in live tests skipped. 0x skips format/source prompts and file processing; positive scale asks format then source; each Real-ESRGAN request uses one inference call."
+    },
+    {
+      "id": "R-012",
+      "recorded_on": "2026-12-08",
+      "source_text": "mialem na mysli ze o skalowanie pyta juz w parametrach i jezeli x0 pomija dalsze pytania i nie skaluje\ntak jest\nwykonac",
+      "interpretation": "In the main interactive image-generation wizard, ask for the upscale factor as part of the generation parameters. The generated image itself is the implicit source for positive scaling; do not ask for a source path or output format. For 0x, skip post-processing and leave the generated image at its native generated dimensions.",
+      "origin_plan": "005",
+      "target_plan": "005",
+      "relation": "same_outcome",
+      "status": "implemented",
+      "gate_ids": [
+        "cli-operation-matrix"
+      ],
+      "decision": "Implemented and verified within the existing CLI operation outcome. The main generation wizard asks for scaling with its parameters; 0x leaves the generated image unchanged, while positive scale processes the generated output path without source or format prompts. The standalone -r external-file workflow remains unchanged. Evidence: .agents/evidence/2026-12-08-main-generation-upscale-wizard.md; focused CLI tests 57 passed; full suite 352 passed/14 opt-in live tests skipped."
     }
   ]
 }

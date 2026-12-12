@@ -60,6 +60,7 @@ def test_chat_completion_posts_non_streaming_openai_messages():
     assert url.endswith("/v1/chat/completions")
     assert payload == {"model": "Qwen3-0.6B-GGUF", "messages": messages, "stream": False, "temperature": 0.0}
     assert headers["Content-Type"] == "application/json"
+    assert transport.calls[0][-1] == 90.0
 
 
 def test_generate_image_uses_only_documented_fields_and_b64_json():
@@ -78,6 +79,7 @@ def test_generate_image_uses_only_documented_fields_and_b64_json():
         "seed": 7,
         "response_format": "b64_json",
     }
+    assert transport.calls[0][-1] == 900.0
 
 
 def test_upscale_image_posts_base64_png_and_factor_only_when_given():
@@ -140,3 +142,18 @@ def test_rejects_unknown_generation_or_upscale_options_before_http_call():
         client.upscale_image("RealESRGAN-x4plus", b"\x89PNG\r\n\x1a\nrest", {"quality": 90})
 
     assert transport.calls == []
+
+def test_generate_image_accepts_and_forwards_sd_cpp_sample_method():
+    transport = FakeTransport(body={"data": [{"b64_json": "cG5n"}]})
+
+    make_client(transport).generate_image(
+        "SDXL-Base-1.0", "red apple", {"sample_method": "euler_a"}
+    )
+
+    payload = transport.calls[0][2]
+    assert payload == {
+        "model": "SDXL-Base-1.0",
+        "prompt": "red apple",
+        "sample_method": "euler_a",
+        "response_format": "b64_json",
+    }

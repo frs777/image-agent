@@ -11,6 +11,7 @@ _DEFAULT_LEMONADE_URL = "http://127.0.0.1:13305"
 _DEFAULT_INTERPRETER_MODEL = "Qwen2.5-1.5B-Instruct-GGUF-Q6_K"
 _DEFAULT_CONNECT_TIMEOUT = 5.0
 _DEFAULT_READ_TIMEOUT = 120.0
+_DEFAULT_GENERATION_READ_TIMEOUT = 900.0
 
 
 def default_config_path() -> Path:
@@ -23,6 +24,7 @@ class AppConfig:
     interpreter_model: str = _DEFAULT_INTERPRETER_MODEL
     connect_timeout: float = _DEFAULT_CONNECT_TIMEOUT
     read_timeout: float = _DEFAULT_READ_TIMEOUT
+    generation_read_timeout: float = _DEFAULT_GENERATION_READ_TIMEOUT
     output_dir: str = "/home/frs/Obrazy/lemonade"
 
     @classmethod
@@ -31,6 +33,9 @@ class AppConfig:
         output_dir = os.getenv("IMAGE_AGENT_OUTPUT_DIR", "/home/frs/Obrazy/lemonade").strip()
         connect_timeout = _positive_float("IMAGE_AGENT_CONNECT_TIMEOUT", _DEFAULT_CONNECT_TIMEOUT)
         read_timeout = _positive_float("IMAGE_AGENT_READ_TIMEOUT", _DEFAULT_READ_TIMEOUT)
+        generation_read_timeout = _positive_float(
+            "IMAGE_AGENT_GENERATION_READ_TIMEOUT", _DEFAULT_GENERATION_READ_TIMEOUT
+        )
 
         configured_model = _read_interpreter_model(default_config_path())
         model = interpreter_model if interpreter_model is not None else configured_model
@@ -48,6 +53,7 @@ class AppConfig:
             output_dir=output_dir,
             connect_timeout=connect_timeout,
             read_timeout=read_timeout,
+            generation_read_timeout=generation_read_timeout,
         )
 
 

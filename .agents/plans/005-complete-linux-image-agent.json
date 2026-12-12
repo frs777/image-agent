@@ -59,10 +59,17 @@
           "checked_on": "2026-12-07",
           "target": "Linux repository and runtime",
           "revision": 4
+        },
+        {
+          "path": ".agents/evidence/2026-12-08-main-generation-upscale-wizard.md",
+          "sha256": "sha256:526995c99873ed52d7fc15eb8aa820f77f390c2ff9a7c6066c5b5d08bfe622e6",
+          "checked_on": "2026-12-08",
+          "target": "Linux repository and runtime",
+          "revision": 4
         }
       ],
       "next_action": "",
-      "reason": "All seven operations were exercised through the Python CLI with Qwen interpretation. Focused output-safety and CLI regression suite passed 63 tests; full application suite passed 307 tests. R-011 additionally verifies that 0x skips format/source but preserves summary and final confirmation without file changes, and that each requested factor uses one Real-ESRGAN inference; the focused follow-up suite passed 132 tests and the full suite passed 350 tests with 14 opt-in live tests skipped."
+      "reason": "All seven operations were exercised through the Python CLI with Qwen interpretation. R-011 verifies standalone-file 0x prompt skipping and one Real-ESRGAN inference per requested factor. R-012 verifies that the main generation wizard asks for scaling with its parameters, 0x skips post-processing, and positive scaling processes the just-generated output without source/format prompts; standalone -r remains separate. Focused CLI regression suite: 57 passed. Full suite: 352 passed, 14 opt-in live Lemonade/Qwen tests skipped."
     },
     {
       "id": "model-capability-independence",

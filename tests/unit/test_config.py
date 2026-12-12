@@ -9,6 +9,7 @@ def test_uses_confirmed_local_defaults(monkeypatch, tmp_path):
         "IMAGE_AGENT_LEMONADE_URL",
         "IMAGE_AGENT_CONNECT_TIMEOUT",
         "IMAGE_AGENT_READ_TIMEOUT",
+        "IMAGE_AGENT_GENERATION_READ_TIMEOUT",
     ):
         monkeypatch.delenv(key, raising=False)
 
@@ -18,18 +19,21 @@ def test_uses_confirmed_local_defaults(monkeypatch, tmp_path):
     assert config.interpreter_model == "Qwen2.5-1.5B-Instruct-GGUF-Q6_K"
     assert config.connect_timeout == 5.0
     assert config.read_timeout == 120.0
+    assert config.generation_read_timeout == 900.0
 
 
 def test_reads_local_environment_overrides(monkeypatch):
     monkeypatch.setenv("IMAGE_AGENT_LEMONADE_URL", "http://localhost:13305/")
     monkeypatch.setenv("IMAGE_AGENT_CONNECT_TIMEOUT", "2.5")
     monkeypatch.setenv("IMAGE_AGENT_READ_TIMEOUT", "45")
+    monkeypatch.setenv("IMAGE_AGENT_GENERATION_READ_TIMEOUT", "420")
 
     config = AppConfig.from_env()
 
     assert config.lemonade_base_url == "http://localhost:13305"
     assert config.connect_timeout == 2.5
     assert config.read_timeout == 45.0
+    assert config.generation_read_timeout == 420.0
 
 
 def test_reads_interpreter_model_from_user_configure_file(monkeypatch, tmp_path):

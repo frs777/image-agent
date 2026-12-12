@@ -60,6 +60,21 @@ The wrapper response contract is version 1:
 
 Before trusting a response, verify protocol version 1, exact request-ID match, status/exit-code consistency, and required field types. For `needs_selection`, show the returned model choices and ask the user; do not silently select a model. On `error` or `protocol_error`, report the message and stop. Never retry automatically: generation or file operations may create duplicate outputs. A protocol failure is not permission to bypass the wrapper or switch to another execution route.
 
+## Temporary artifact lifecycle
+
+- Every multi-step image workflow must keep intermediate files in a task-scoped temporary directory, never in the user's output directory.
+- If a tool requires filesystem paths, create uniquely named scratch files inside that task-scoped directory and record every exact path created by this request.
+- Clean up those recorded scratch files and the task-scoped directory in a `finally` path, on success, failure, timeout, cancellation, and retry prevention. Cleanup must not depend on the final processing step succeeding.
+- When invoking the delegator for an intermediate step, pass an explicit scratch path with `--output` and add `--temporary-output`. The latter disables the application's automatic copy into the user's output directory. The output path must be inside the current task-scoped directory under the system temporary directory.
+- Example for an intermediate generation or processing step:
+  ```bash
+  PYTHONPATH=src python3 -m image_agent.delegator --request-id "$REQUEST_ID" --execute --output "$TASK_TMP/intermediate-01.png" --temporary-output "USER_REQUEST"
+  ```
+- Do not use `--temporary-output` for the final deliverable. The final operation must use the requested output path or the configured output directory, and its returned `output_path` is the only file to preserve.
+- The only file to preserve is the final deliverable at the exact `output_path` returned by the successful CLI operation. A scratch file named `final.png` is still temporary unless it is that exact returned path.
+- Never use broad filename globs, directory-wide deletion, or name-based cleanup in the user's image directory. Delete only exact scratch paths created by the current request; never delete source images, pre-existing files, or unrelated outputs.
+- Before reporting completion, verify that the final output exists and that every recorded scratch path is absent. If cleanup fails, report each remaining path and the cleanup error explicitly.
+
 Pass the user's request as one safely quoted argument. Prefer an argument-array process API. If a shell string is required, quote the prompt and every path safely (for POSIX shells, use `shlex.quote`); never interpolate user text as shell syntax.
 
 For existing-file interactive Real-ESRGAN/format-conversion wizard flows, continue using the documented direct CLI TTY route below; the wrapper is for one natural-language CLI operation and does not emulate a TTY.

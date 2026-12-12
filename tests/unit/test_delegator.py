@@ -113,3 +113,31 @@ def test_delegator_reports_protocol_mismatch_without_retrying(capsys):
     assert exit_code == 70
     assert payload["status"] == "protocol_error"
     assert payload["error"]["retryable"] is False
+
+
+def test_delegator_forwards_temporary_output_mode(capsys):
+    calls = []
+
+    def runner(command, **kwargs):
+        calls.append(command)
+        return CompletedProcess(
+            command,
+            0,
+            stdout=json.dumps(result_payload("completed")),
+            stderr="",
+        )
+
+    exit_code = main(
+        [
+            "--request-id", "task-123",
+            "--execute",
+            "--temporary-output",
+            "--output", "/tmp/image-agent-task/intermediate.png",
+            "Wygeneruj obraz",
+        ],
+        runner=runner,
+    )
+
+    assert exit_code == 0
+    assert "--temporary-output" in calls[0]
+    assert calls[0][calls[0].index("--output") + 1] == "/tmp/image-agent-task/intermediate.png"

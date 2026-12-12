@@ -17,12 +17,12 @@
       "id": "F-001",
       "impact": "An explicit output path outside the configured output directory now consistently produces the requested primary file and a non-overwriting secondary copy in the configured output directory; the behavior is implemented in the CLI and documented consistently.",
       "project_os_finding_proof": {
-        "capture_input_sha256": "sha256:34c2d22b866915610972b6fea4f1f1b8e316b4552bc8aca17fe8f99e25b6141c",
+        "capture_input_sha256": "sha256:06772492f1a715dc4b0098c8a6f44d164f868697e51c1cae2ae1d2a0fe720b47",
         "evidence_sha256": {
           ".agents/evidence/2026-12-06-output-copy-behavior.md": "sha256:b1de7f7003dda84fa1ebdf969bcae5418eda626d0beb888e6a50b15d64568963",
           ".agents/evidence/2026-12-06-output-path-instruction-discrepancy.md": "sha256:51dc0f3465558fa40b9c49f2ce4376eb9d1ac627a2696d79530628ff8b29b1a5",
           ".opencode/agents/image-agent.md": "sha256:00af8135d68b61e6e77bb101a3065077f2252e166c486385d52dc96f3d4aff28",
-          "README.md": "sha256:7c9a8da6818b94635586d60acc8414d23ba4b57e99b1d0becc0b95e172ab7ea5",
+          "README.md": "sha256:67edef63a5f9fb4fa8be0de45d7c7a77dd93b01154b8aba20eae086e566a25bc",
           "docs/specs/2026-11-22-image-agent-design.md": "sha256:015d30bcc4d59c932f33fd7060641213d219d24a772154723242c41a081b3f02",
           "image-agent-delegator/README.md": "sha256:aa6435f0deeaef0b1117637dd427f78126a062fc14c67682e7c36323c9c2ac5b",
           "image-agent-delegator/skills/image-agent-delegation/SKILL.md": "sha256:612666a06ce344e1e511acfbcc881626599617ca10f8ffa56443a5823a5cbf5b",
@@ -35,7 +35,7 @@
         "schema_version": 1
       },
       "required_check": "Owner decision recorded; verify CLI creates a byte-identical secondary copy for explicit external output paths, avoids overwrite and duplicate copies, keeps dry-run side-effect free, and align all relevant documentation.",
-      "resolution": "The owner confirmed the additional-copy behavior. Implemented centrally in the Python CLI using non-overwriting copy creation and returned details.additional_output_path. Revalidated after the application.py update: focused application/storage regression coverage passed as part of the 132-test focused suite; the full suite passed 350 tests with 14 opt-in live tests skipped. Existing behavior and documentation remain aligned.",
+      "resolution": "The owner confirmed the additional-copy behavior. Implemented centrally in the Python CLI using non-overwriting copy creation and returned details.additional_output_path. Revalidated after the application.py update: focused application/storage regression coverage passed as part of the 132-test focused suite; the full suite passed 350 tests with 14 opt-in live tests skipped. Existing behavior and documentation remain aligned. The README was also updated with the current main generation upscale wizard and single-pass scale behavior; this does not change the output-path implementation.",
       "status": "verified",
       "title": "Output-path behavior differs between OpenCode agent instructions and user-facing documentation"
     },
@@ -178,36 +178,40 @@
       "cause": "The CLI asked for source and output format before resolving the scale selection. The upscale planner decomposed large multipliers into repeated Real-ESRGAN calls because the adapter validator capped outscale at 4.",
       "evidence": [
         ".agents/evidence/2026-12-07-single-pass-upscale-and-zero-x-flow.md",
+        ".agents/evidence/2026-12-08-main-generation-upscale-wizard.md",
         "src/image_agent/cli.py",
         "src/image_agent/image_ops.py",
         "src/image_agent/application.py",
         "src/image_agent/adapters/realesrgan_v3.py",
+        "tests/unit/test_cli.py",
         "tests/unit/test_cli_image_processing.py",
         "tests/unit/test_application_postprocess.py",
         "tests/unit/test_realesrgan_v3.py"
       ],
       "id": "F-007",
-      "impact": "Choosing 0x in the standalone file wizard still led to format/source handling, while factors above 4x performed multiple sequential model inferences instead of one requested upscale pass.",
+      "impact": "The main generation wizard previously had no upscale parameter, so users could not choose 0x or a positive AI scale as part of generation settings. Positive scaling must operate on the image generated in that same run without asking for an external source path or output format.",
       "observation": "A reproduced CLI test showed the source path was consumed as a format selection when the user followed the expected scale → format → source order. The previous 5.5x and 8x plans contained multiple inference scales. Real-ESRGAN v3 supports a single x4 reconstruction followed by final output resizing within one enhance call, so the chaining was unnecessary.",
       "project_os_finding_proof": {
-        "capture_input_sha256": "sha256:fa2dc744aea5974bcf5c493e176901c9aa2f45088bf319efc8c06c39c94898c3",
+        "capture_input_sha256": "sha256:0337398f566c4114a57d2ee4ade479550880ec5d573bd2b2d08835204b907e01",
         "evidence_sha256": {
           ".agents/evidence/2026-12-07-single-pass-upscale-and-zero-x-flow.md": "sha256:40f0a866c0b4795696a54e19cbb589d28c996c0c2721acb163135350b581bb39",
+          ".agents/evidence/2026-12-08-main-generation-upscale-wizard.md": "sha256:526995c99873ed52d7fc15eb8aa820f77f390c2ff9a7c6066c5b5d08bfe622e6",
           "src/image_agent/adapters/realesrgan_v3.py": "sha256:395310a8d7709a213d94e22491edaf68b77ae3c5ecdd34711779d7287f15de39",
           "src/image_agent/application.py": "sha256:232fdde7b26a653ac3ac486f383f76f4bc8b80c3cdabc73bee71ff76402a89a9",
-          "src/image_agent/cli.py": "sha256:f0ec94ebe13fb0906f92b0aedd3bb9fc2e1e67e3fede0121c2842e69054de1fd",
+          "src/image_agent/cli.py": "sha256:cbdf5e2d3af678dd5685962e3cf1b3b76074d136c07cd6fe33474be7252bd6e8",
           "src/image_agent/image_ops.py": "sha256:bb6eb19d0c5fe29c6df5928f8b9db12098c672e3ed0f5e002579038fd98b5825",
           "tests/unit/test_application_postprocess.py": "sha256:ed7a5712fe6b7b0dc5080d31a87d842af22c2798bb6b687944f66c0affb4a066",
+          "tests/unit/test_cli.py": "sha256:8d855926a8679d8196ced90518d88dd6b3533c78cf6cac52a775dfc942ceb6a5",
           "tests/unit/test_cli_image_processing.py": "sha256:bc46402c1389298fce3f3abdc3b3cf741a7e4b504319394c724c27017acf1dfd",
           "tests/unit/test_realesrgan_v3.py": "sha256:8b3291a0911a545c430f361d234998e6f0f64f96e7df52859b6aef1b7e616dfb"
         },
         "owner": "engineering-project-os",
         "schema_version": 1
       },
-      "required_check": "For 0x, the interactive file wizard must skip output-format and source-file prompts, still display a parameter summary and request final confirmation, then exit without processing or changing files. For a positive scale or exact dimensions, prompt order must be scale, output format, source file, preview/summary and final confirmation. Each upscale request, including factors above 4x, must make exactly one Real-ESRGAN inference call and produce the requested final dimensions. Verify real local checkpoint output at 8x and 16x and application-level 5.5x.",
-      "resolution": "Fixed and verified. The wizard selects scale first; for 0x it skips format/source prompts, displays a summary, requests final confirmation and exits without processing or changing files. Positive scales ask for format then source and preserve preview/summary plus final confirmation. The application makes one Real-ESRGAN call with the requested final outscale; the adapter performs its native x4 reconstruction once and resizes within the same invocation. The host-memory estimate includes the requested output buffer. Focused suite: 132 passed. Full suite: 350 passed, 14 opt-in live tests skipped. Real local checkpoint tests passed at 8x and 16x; application-level 5.5x produced 44x33 from 8x6.",
+      "required_check": "The main interactive generation wizard must ask for 0x, a supported positive scale or a custom factor among generation parameters. 0x must skip post-processing and leave the generated image unchanged. A positive scale must pass the just-generated output path directly to local Real-ESRGAN without asking for source path or output format. Dry-run must not post-process. The standalone -r external-file workflow must remain intact. Preserve the existing single-inference-per-request behavior for all scale factors.",
+      "resolution": "Implemented and verified. The main generation wizard now offers 0x (default), 2x, 3x, 4x, 8x, 16x and custom scale before the prompt. 0x returns the generated result without post-processing; positive scale validates the processing plan before generation and then processes the generated output path directly, with no format or source prompts. Dry-run does not execute post-processing. The standalone -r wizard is unchanged. Focused CLI regression tests: 57 passed. Full suite: 352 passed, 14 opt-in live Lemonade/Qwen tests skipped. Ruff, production security checks, AST parse and git diff --check passed.",
       "status": "verified",
-      "title": "Interactive upscale flow asks unnecessary prompts for 0x and chains multiple Real-ESRGAN inferences for large factors"
+      "title": "Image Agent upscale selection is missing from the main interactive generation wizard"
     }
   ],
   "next_id": 8,

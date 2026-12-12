@@ -47,7 +47,8 @@ ColumnLayout {
     }
 
     FormLabel { text: root.english ? "Upscaling model" : "Model skalujący" }
-    ComboBox {
+    ThemedComboBox {
+        darkMode: root.darkMode
         id: modelSelector
         objectName: "upscaleModelSelector"
         Layout.fillWidth: true
@@ -60,7 +61,8 @@ ColumnLayout {
     }
 
     FormLabel { text: root.english ? "Scale" : "Skala" }
-    ComboBox {
+    ThemedComboBox {
+        darkMode: root.darkMode
         id: scaleSelector
         objectName: "upscaleScaleSelector"
         Layout.fillWidth: true

@@ -101,3 +101,24 @@ def test_realesrgan_reports_memory_exhaustion_as_resource_error(monkeypatch, tmp
 
     with pytest.raises(ImageResourceError, match="Real-ESRGAN.*available memory"):
         upscaler.upscale(source, tmp_path / "out.png", outscale=2)
+
+
+def test_realesrgan_resolves_wheel_data_directory_before_source_tree(
+    monkeypatch, tmp_path
+):
+    import sysconfig
+
+    installed_root = tmp_path / "venv"
+    installed_model_dir = (
+        installed_root / "share" / "image-agent" / "models" / "realesrgan"
+    )
+    installed_model_dir.mkdir(parents=True)
+    (installed_model_dir / "realesr-general-x4v3.pth").write_bytes(b"general")
+    (installed_model_dir / "realesr-general-wdn-x4v3.pth").write_bytes(b"wdn")
+    monkeypatch.setattr(sysconfig, "get_path", lambda name: str(installed_root))
+
+    upscaler = RealESRGANV3Upscaler()
+
+    assert upscaler.model_path == installed_model_dir / "realesr-general-x4v3.pth"
+    assert upscaler.wdn_model_path == installed_model_dir / "realesr-general-wdn-x4v3.pth"
+    upscaler.validate()

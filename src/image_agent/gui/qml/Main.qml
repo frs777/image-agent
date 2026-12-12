@@ -116,7 +116,8 @@ ApplicationWindow {
                 }
             }
 
-            ComboBox {
+            ThemedComboBox {
+                darkMode: root.darkMode
                 objectName: "languageSelector"
                 model: ["PL", "EN"]
                 currentIndex: root.english ? 1 : 0
@@ -124,7 +125,8 @@ ApplicationWindow {
                 onActivated: function(index) { root.english = index === 1 }
             }
 
-            ComboBox {
+            ThemedComboBox {
+                darkMode: root.darkMode
                 objectName: "themeSelector"
                 model: root.english
                     ? ["System", "Light", "Dark"]

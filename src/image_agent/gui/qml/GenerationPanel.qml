@@ -68,7 +68,8 @@ ScrollView {
         }
 
         FormLabel { text: root.english ? "Image model" : "Model graficzny" }
-        ComboBox {
+        ThemedComboBox {
+            darkMode: root.darkMode
             id: imageModel
             objectName: "imageModelSelector"
             Layout.fillWidth: true
@@ -78,27 +79,48 @@ ScrollView {
         }
 
         FormLabel { text: root.english ? "LLM model" : "Model LLM" }
-        ComboBox {
+        ThemedComboBox {
+            darkMode: root.darkMode
             id: interpreterModel
             objectName: "interpreterModelSelector"
             Layout.fillWidth: true
             model: root.backend ? root.backend.interpreterModels : []
             currentIndex: count > 0 ? 0 : -1
         }
+        Label {
+            objectName: "interpreterModelRecommendation"
+            Layout.fillWidth: true
+            visible: root.backend
+                && !root.backend.interpreterModels.some(function(modelId) {
+                    return modelId.toLowerCase().indexOf(
+                        root.backend.preferredInterpreterModel.toLowerCase()
+                    ) >= 0
+                })
+            text: root.english
+                ? "Recommended LLM: " + root.backend.preferredInterpreterModel
+                    + " (not downloaded in Lemonade)."
+                : "Zalecany model LLM: " + root.backend.preferredInterpreterModel
+                    + " (nie jest pobrany w Lemonade)."
+            font.pixelSize: 10
+            color: root.darkMode ? "#e9c47b" : "#91651b"
+            wrapMode: Text.WordWrap
+        }
 
         FormLabel { text: root.english ? "Image size" : "Rozmiar obrazu" }
-        ComboBox {
+        ThemedComboBox {
+            darkMode: root.darkMode
             id: sizeSelector
+            objectName: "generationSizeSelector"
             Layout.fillWidth: true
             model: root.english
-                ? ["Model default", "512 × 512", "768 × 512", "512 × 768", "480 × 300", "Custom size…"]
-                : ["Domyślny modelu", "512 × 512", "768 × 512", "512 × 768", "480 × 300", "Własny rozmiar…"]
+                ? ["Model default", "512 × 512", "768 × 512", "512 × 768", "480 × 300", "960 × 600", "Custom size…"]
+                : ["Domyślny modelu", "512 × 512", "768 × 512", "512 × 768", "480 × 300", "960 × 600", "Własny rozmiar…"]
             currentIndex: 0
         }
         RowLayout {
             id: customSizeRow
             Layout.fillWidth: true
-            visible: sizeSelector.currentIndex === 5
+            visible: sizeSelector.currentIndex === 6
             TextField {
                 id: widthField
                 Layout.fillWidth: true
@@ -142,12 +164,54 @@ ScrollView {
         }
 
         FormLabel { text: root.english ? "Output format" : "Format pliku wynikowego" }
-        ComboBox {
+        ThemedComboBox {
+            darkMode: root.darkMode
             id: formatSelector
             objectName: "outputFormatSelector"
             Layout.fillWidth: true
             model: root.backend ? root.backend.outputFormats : []
             currentIndex: count > 0 ? 0 : -1
+        }
+
+        FormLabel { text: root.english ? "Upscaling model" : "Model skalujący" }
+        ThemedComboBox {
+            id: upscaleModel
+            objectName: "generationUpscaleModelSelector"
+            darkMode: root.darkMode
+            Layout.fillWidth: true
+            model: root.backend ? root.backend.upscaleModels : []
+            currentIndex: root.backend
+                ? root.backend.upscaleModels.indexOf(root.backend.localUpscaleModel)
+                : -1
+            onCurrentTextChanged: Qt.callLater(function() {
+                scaleSelector.currentIndex = 0
+                customScaleField.text = ""
+            })
+        }
+
+        FormLabel { text: root.english ? "Upscaling scale" : "Skala skalowania" }
+        ThemedComboBox {
+            id: scaleSelector
+            objectName: "generationUpscaleScaleSelector"
+            darkMode: root.darkMode
+            Layout.fillWidth: true
+            model: root.backend
+                ? ["0×"].concat(root.backend.generationUpscaleScaleOptions(
+                    upscaleModel.currentText, root.english
+                ))
+                : ["0×"]
+            currentIndex: 0
+            onCurrentTextChanged: customScaleField.text = ""
+        }
+        TextField {
+            id: customScaleField
+            objectName: "generationCustomUpscaleScale"
+            Layout.fillWidth: true
+            visible: scaleSelector.currentText === (
+                root.english ? "Custom multiplier…" : "Własny mnożnik…"
+            )
+            placeholderText: root.english ? "Multiplier, e.g. 2" : "Mnożnik, np. 2"
+            inputMethodHints: Qt.ImhFormattedNumbersOnly
         }
 
         Button {
@@ -165,7 +229,8 @@ ScrollView {
                 else if (sizeSelector.currentIndex === 2) { width = "768"; height = "512" }
                 else if (sizeSelector.currentIndex === 3) { width = "512"; height = "768" }
                 else if (sizeSelector.currentIndex === 4) { width = "480"; height = "300" }
-                else if (sizeSelector.currentIndex === 5) {
+                else if (sizeSelector.currentIndex === 5) { width = "960"; height = "600" }
+                else if (sizeSelector.currentIndex === 6) {
                     width = widthField.text
                     height = heightField.text
                 }
@@ -177,7 +242,13 @@ ScrollView {
                     height,
                     stepsField.text,
                     cfgField.text,
-                    formatSelector.currentText
+                    formatSelector.currentText,
+                    upscaleModel.currentText,
+                    scaleSelector.currentText === "0×"
+                        ? "0"
+                        : (customScaleField.visible
+                            ? customScaleField.text
+                            : scaleSelector.currentText)
                 )
             }
         }

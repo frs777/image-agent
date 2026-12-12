@@ -17,7 +17,7 @@ def main() -> int:
     application.setApplicationVersion("0.3.0")
     settings = ImageAgentSettings(parent=application)
 
-    project_icon = Path(__file__).resolve().parents[3] / "image4.svg"
+    project_icon = Path(__file__).resolve().parents[1] / "assets" / "image-agent.svg"
     if project_icon.is_file():
         application.setWindowIcon(QIcon(str(project_icon)))
 

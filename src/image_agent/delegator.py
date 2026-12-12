@@ -37,6 +37,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--cfg-scale", type=float)
     parser.add_argument("--seed", type=int)
     parser.add_argument("--output")
+    parser.add_argument("--temporary-output", action="store_true")
     parser.add_argument("--lang", choices=("PL", "EN"))
     parser.add_argument("request")
     return parser
@@ -97,6 +98,8 @@ def main(
     for option, value in forwarded:
         if value is not None:
             command.extend((option, str(value)))
+    if args.temporary_output:
+        command.append("--temporary-output")
     # Keep arbitrary user text positional, even if it begins with a dash.
     command.extend(("--", args.request))
 

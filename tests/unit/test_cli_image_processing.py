@@ -64,6 +64,8 @@ def test_available_output_formats_are_actual_pillow_encoders():
 
 
 def test_cli_generation_flags_preview_confirm_then_postprocess(monkeypatch, capsys, tmp_path):
+    from pathlib import Path
+
     from image_agent.application import ImageTaskResult
 
     class ProcessingApplication:
@@ -76,12 +78,17 @@ def test_cli_generation_flags_preview_confirm_then_postprocess(monkeypatch, caps
             self.validation_calls.append(kwargs)
             return {"upscale_model_id": "realesr-general-x4v3", "upscale_plan": None}
 
-        def run(self, request, dry_run=False, *, overrides=None):
-            self.run_calls.append((request, dry_run, overrides))
+        def run(self, request, dry_run=False, *, overrides=None, copy_explicit_output=True):
+            self.run_calls.append((request, dry_run, overrides, copy_explicit_output))
+            if dry_run:
+                output_path = tmp_path / "preview.png"
+            else:
+                output_path = Path(overrides["output_path"])
+                output_path.write_bytes(b"generated intermediate")
             return ImageTaskResult(
                 operation="generate", status="dry_run" if dry_run else "completed",
                 adapter_id="lemonade.generate", model_id="SDXL-Turbo",
-                output_path=str(tmp_path / "generated.png"),
+                output_path=str(output_path),
             )
 
         def process_file(self, input_path, **kwargs):
@@ -102,26 +109,28 @@ def test_cli_generation_flags_preview_confirm_then_postprocess(monkeypatch, caps
                  "-dn", "0.7", "--lang", "PL"])
 
     assert code == 0
-    assert app.run_calls == [
-        ("Różowy pies", True, {
-            "model_id": "SDXL-Turbo", "width": 1024, "height": 1024,
-            "steps": 30, "cfg_scale": 7.5, "seed": 123,
-        }),
-        ("Różowy pies", False, {
-            "model_id": "SDXL-Turbo", "width": 1024, "height": 1024,
-            "steps": 30, "cfg_scale": 7.5, "seed": 123,
-        }),
-    ]
+    assert app.run_calls[0] == ("Różowy pies", True, {
+        "model_id": "SDXL-Turbo", "width": 1024, "height": 1024,
+        "steps": 30, "cfg_scale": 7.5, "seed": 123,
+    }, True)
+    generation_call = app.run_calls[1]
+    assert generation_call[0:2] == ("Różowy pies", False)
+    assert generation_call[2]["model_id"] == "SDXL-Turbo"
+    assert generation_call[2]["output_path"].endswith("/generated.png")
+    assert generation_call[3] is False
+    scratch_path = Path(generation_call[2]["output_path"])
+    assert scratch_path.parent.name.startswith("image-agent-workflow-")
     assert app.validation_calls == [{
         "resize_preset": "4x", "output_format": "WEBP", "denoise_strength": 0.7,
     }]
     assert app.processing_calls == [(
-        str(tmp_path / "generated.png"),
+        str(scratch_path),
         {
             "resize_preset": "4x", "resize_dimensions": None, "output_format": "WEBP",
-            "denoise_strength": 0.7,
+            "output_path": None, "denoise_strength": 0.7,
         },
     )]
+    assert not scratch_path.parent.exists()
     assert "Podgląd generowania i przetwarzania" in capsys.readouterr().out
 
 
@@ -176,7 +185,7 @@ def test_standalone_resize_and_format_wizard_asks_source_only_once(monkeypatch, 
 
     app = FileApplication()
     monkeypatch.setattr("image_agent.cli.ImageApplication", lambda: app)
-    monkeypatch.setattr("image_agent.cli.available_output_formats", lambda: ("PNG", "JPEG", "WEBP"))
+    monkeypatch.setattr("image_agent.cli.available_image_output_formats", lambda: ("PNG", "JPEG", "WEBP"))
     monkeypatch.setattr("sys.stdin", type("TTY", (), {"isatty": lambda self: True})())
     answers = iter(["2", "3", "/tmp/source.png", "t"])
     prompts = []
@@ -301,3 +310,62 @@ def test_explicit_zero_x_means_no_upscaling():
     from image_agent.cli import _choose_resize_preset
 
     assert _choose_resize_preset("0x", "PL") == (None, None)
+
+
+def test_combined_generation_processing_uses_temporary_generation_artifact(
+    monkeypatch, capsys, tmp_path
+):
+    from pathlib import Path
+
+    from image_agent.application import ImageTaskResult
+
+    class ProcessingApplication:
+        def __init__(self):
+            self.run_calls = []
+            self.processing_calls = []
+
+        def validate_processing(self, **kwargs):
+            return {"upscale_model_id": "realesr-general-x4v3", "upscale_plan": None}
+
+        def run(self, request, dry_run=False, *, overrides=None, copy_explicit_output=True):
+            self.run_calls.append((request, dry_run, overrides, copy_explicit_output))
+            if dry_run:
+                return ImageTaskResult(
+                    operation="generate", status="dry_run", adapter_id="lemonade.generate",
+                    model_id="SD-Turbo", output_path=str(tmp_path / "preview.png"),
+                )
+            generated_path = Path(overrides["output_path"])
+            generated_path.write_bytes(b"intermediate")
+            return ImageTaskResult(
+                operation="generate", status="completed", adapter_id="lemonade.generate",
+                model_id="SD-Turbo", output_path=str(generated_path),
+            )
+
+        def process_file(self, input_path, **kwargs):
+            self.processing_calls.append((input_path, kwargs))
+            assert Path(input_path).is_file()
+            return ImageTaskResult(
+                operation="postprocess", status="completed", adapter_id="local.postprocess",
+                model_id="RealESRGAN-x4plus", output_path=str(tmp_path / "final.webp"),
+            )
+
+    app = ProcessingApplication()
+    monkeypatch.setattr("image_agent.cli.ImageApplication", lambda: app)
+    monkeypatch.setattr("sys.stdin", type("TTY", (), {"isatty": lambda self: True})())
+    monkeypatch.setattr("builtins.input", lambda _prompt: "t")
+
+    code = main([
+        "Różowy pies", "-r", "2x", "-f", "webp", "--lang", "PL",
+        "--output", str(tmp_path / "final-deliverable.webp"),
+    ])
+
+    assert code == 0
+    assert len(app.run_calls) == 2
+    execution_call = app.run_calls[1]
+    scratch_path = Path(execution_call[2]["output_path"])
+    assert scratch_path.parent != tmp_path
+    assert scratch_path.parent.name.startswith("image-agent-workflow-")
+    assert execution_call[3] is False
+    assert app.processing_calls[0][0] == str(scratch_path)
+    assert not scratch_path.parent.exists()
+    assert app.processing_calls[0][1]["output_path"] == str(tmp_path / "final-deliverable.webp")

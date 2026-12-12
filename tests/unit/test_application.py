@@ -631,8 +631,8 @@ def test_generate_from_prompt_uses_compact_translation_and_selected_models(tmp_p
         def __init__(self):
             self.calls = []
 
-        def translate_generation_prompt(self, text):
-            self.calls.append((text, self.model_id))
+        def translate_generation_prompt(self, text, *, image_model_id=None):
+            self.calls.append((text, self.model_id, image_model_id))
             return "A red tram in the rain"
 
     client = FakeClient([payload(
@@ -658,7 +658,7 @@ def test_generate_from_prompt_uses_compact_translation_and_selected_models(tmp_p
     )
 
     assert result.status == "completed"
-    assert interpreter.calls == [("Czerwony tramwaj w deszczu", "Qwen2.5-1.5B-Instruct-GGUF-Q6_K")]
+    assert interpreter.calls == [("Czerwony tramwaj w deszczu", "Qwen2.5-1.5B-Instruct-GGUF-Q6_K", "SD-Turbo")]
     assert interpreter.model_id == "default-llm"
     intent, selected_model = adapter.calls[0]
     assert intent.prompt == "A red tram in the rain"

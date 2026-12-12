@@ -1,6 +1,6 @@
 # Current project context
 
-Updated: 2026-12-07. Repository: `image-agent`.
+Updated: 2026-12-08. Repository: `image-agent`.
 
 ## Authority and source precedence
 
@@ -34,7 +34,7 @@ Updated: 2026-12-07. Repository: `image-agent`.
 - `delegator.py`, `delegation.py`: request/response wrapper around the CLI. It invokes the CLI without a shell, defaults to dry-run, validates a versioned JSON envelope (protocol v1) and does not retry automatically.
 - The OpenCode subagent delegates to this Python CLI. The separate `image-agent-delegator` plugin package documents the wrapper and the supported interactive path. The documented combined post-processing path is Real-ESRGAN upscale plus format conversion; do not imply arbitrary multi-operation chains are supported.
 - Supported operation set: `generate`, `upscale`, `resize`, `convert`, `palette`, `compress`, `inspect`. CLI `-r` uses local Real-ESRGAN v3; interpreter-routed upscale uses the Lemonade adapter. These are distinct backends.
-- Local Real-ESRGAN v3 processes each requested upscale factor with one model inference call. The model's native x4 reconstruction is resized to the requested final multiplier inside that same adapter call; factors above 4x do not chain model passes. In the interactive standalone-file wizard, scale is selected first: `0x` skips format/source prompts but still displays a summary and asks for final confirmation before exiting without file changes; positive scale asks for output format then source file and retains preview/summary plus confirmation. Evidence: `.agents/evidence/2026-12-07-single-pass-upscale-and-zero-x-flow.md` (R-011/F-007).
+- Local Real-ESRGAN v3 processes each requested upscale factor with one model inference call. The model's native x4 reconstruction is resized to the requested final multiplier inside that same adapter call; factors above 4x do not chain model passes. In the interactive standalone-file wizard, scale is selected first: `0x` skips format/source prompts but still displays a summary and asks for final confirmation before exiting without file changes; positive scale asks for output format then source file and retains preview/summary plus confirmation. In the main interactive generation wizard, scale is selected with generation parameters: `0x` skips post-processing; positive scale automatically processes the generated output path without format/source prompts. Evidence: `.agents/evidence/2026-12-07-single-pass-upscale-and-zero-x-flow.md` (R-011) and `.agents/evidence/2026-12-08-main-generation-upscale-wizard.md` (R-012/F-007).
 
 ## Runtime configuration
 
@@ -52,6 +52,8 @@ Executed on 2026-12-06 from the repository root:
 - `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python3 -m image_agent --help` — exit 0; CLI help rendered.
 - Project OS `check --target /home/frs/Projekty/image-agent` — exit 0; `Project OS check: PASS` after the current plan/request records were added.
 - The first `brief --json` inspection reported `integrity: FAIL` solely because the initialized STATE had no unique helper receipt (`checkpoint: STALE`). Plan 001 completion wrote the receipt; subsequent `checkpoint --check --json` reported `CURRENT`, `brief --json` reported `integrity: PASS`, and ordinary Project OS `check` reported `PASS`.
+
+- Executed on 2026-12-08 from the repository root in the existing disposable CPU-only venv: focused CLI regression suite `tests/unit/test_cli.py tests/unit/test_cli_image_processing.py` — **57 passed**; full non-live suite — **352 passed, 14 skipped** (opt-in Lemonade/Qwen integration tests). Ruff `check src tests`, production security `check --select S src/image_agent`, AST parse and `git diff --check` all passed. Evidence: `.agents/evidence/2026-12-08-main-generation-upscale-wizard.md`.
 
 ## Operational boundaries and verification limits
 

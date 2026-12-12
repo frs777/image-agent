@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "registry_sha256": "sha256:312b0f1b6e760f8027ad54493710cf3f8a7aaef950f211b7a64bfb253ca128d4",
+  "ownership": {},
+  "snapshot_evidence": {
+    "F-001": {
+      "image-agent-delegator/skills/image-agent-delegation/SKILL.md": "sha256:612666a06ce344e1e511acfbcc881626599617ca10f8ffa56443a5823a5cbf5b",
+      "src/image_agent/application.py": "sha256:232fdde7b26a653ac3ac486f383f76f4bc8b80c3cdabc73bee71ff76402a89a9",
+      "src/image_agent/storage.py": "sha256:f5e86e194e6dd5b7df72125600f5c2447e8d27e4314c592af16e32ccfbc5e3ad",
+      "tests/unit/test_application.py": "sha256:8ff74300c54a9a3c7a69c9f8194408eacb65fdba296e19d5c807876eb9a56264",
+      "tests/unit/test_storage.py": "sha256:d4b5cb84202197aa6ff5aa96c428cd90195051a5a0d431b86ed072716357c844"
+    },
+    "F-005": {
+      "src/image_agent/adapters/generation.py": "sha256:027795dd0684e97b7ac94678af1a680fb0ac97f879c30129c5b41400e2a7303d",
+      "src/image_agent/adapters/realesrgan_v3.py": "sha256:395310a8d7709a213d94e22491edaf68b77ae3c5ecdd34711779d7287f15de39",
+      "src/image_agent/adapters/upscale.py": "sha256:8a7220656fc0187e2f16f16eb64ae3996c20a463c4d560c37bf6bdb9441ed8db",
+      "src/image_agent/image_ops.py": "sha256:bb6eb19d0c5fe29c6df5928f8b9db12098c672e3ed0f5e002579038fd98b5825",
+      "tests/unit/test_generation_adapter.py": "sha256:79849b10f5593af58250609317cbc18deeb0bc12a73434c17dad9e5bbccd4aa4",
+      "tests/unit/test_image_ops.py": "sha256:71f078360cac9d8f19f237b82c4611e08915a09427b67fdb7d83c2d3f2c3c7d7",
+      "tests/unit/test_realesrgan_v3.py": "sha256:8b3291a0911a545c430f361d234998e6f0f64f96e7df52859b6aef1b7e616dfb"
+    },
+    "F-007": {
+      "src/image_agent/adapters/realesrgan_v3.py": "sha256:395310a8d7709a213d94e22491edaf68b77ae3c5ecdd34711779d7287f15de39",
+      "src/image_agent/application.py": "sha256:232fdde7b26a653ac3ac486f383f76f4bc8b80c3cdabc73bee71ff76402a89a9",
+      "src/image_agent/cli.py": "sha256:cbdf5e2d3af678dd5685962e3cf1b3b76074d136c07cd6fe33474be7252bd6e8",
+      "src/image_agent/image_ops.py": "sha256:bb6eb19d0c5fe29c6df5928f8b9db12098c672e3ed0f5e002579038fd98b5825",
+      "tests/unit/test_cli.py": "sha256:8d855926a8679d8196ced90518d88dd6b3533c78cf6cac52a775dfc942ceb6a5",
+      "tests/unit/test_cli_image_processing.py": "sha256:bc46402c1389298fce3f3abdc3b3cf741a7e4b504319394c724c27017acf1dfd",
+      "tests/unit/test_realesrgan_v3.py": "sha256:8b3291a0911a545c430f361d234998e6f0f64f96e7df52859b6aef1b7e616dfb"
+    }
+  }
+}

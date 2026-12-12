@@ -77,6 +77,29 @@ def test_interprets_all_seven_polish_operation_categories(operation, payload):
     assert client.calls[0][1][1]["content"] == request
 
 
+@pytest.mark.parametrize(
+    ("image_model_id", "profile_marker"),
+    [
+        ("SDXL-Turbo", "TURBO PROMPT PROFILE"),
+        ("SD-Turbo", "TURBO PROMPT PROFILE"),
+        ("SDXL-Base-1.0", "SDXL BASE PROMPT PROFILE"),
+    ],
+)
+def test_generation_translation_includes_selected_image_model_prompt_profile(
+    image_model_id, profile_marker
+):
+    client = FakeClient(['{"prompt":"A single apple, centered in the frame, on a plain background"}'])
+    interpreter = IntentInterpreter(client, model_id="Qwen2.5-1.5B-Instruct-GGUF-Q6_K")
+
+    result = interpreter.translate_generation_prompt("jabłko", image_model_id=image_model_id)
+
+    system_prompt = client.calls[0][1][0]["content"]
+    assert result == "A single apple, centered in the frame, on a plain background"
+    assert image_model_id in system_prompt
+    assert profile_marker in system_prompt
+    assert "never invent" in system_prompt.lower()
+
+
 def test_accepts_json_inside_markdown_fence_and_surrounding_prose():
     client = FakeClient(
         ['Oto wynik:\n```json\n{"operation":"generate","prompt":"las"}\n```\nGotowe.']
@@ -332,6 +355,15 @@ def test_generation_prompt_contract_requires_grammatical_english_translation():
     assert "a/an" in system_prompt
 
 
+def test_generation_translation_accepts_plain_text_from_small_instruction_models():
+    client = FakeClient(["an apple, centered, fully visible, plain uncluttered background"])
+    interpreter = IntentInterpreter(client, model_id="Qwen2.5-1.5B-Instruct-GGUF-Q6_K")
+
+    translated = interpreter.translate_generation_prompt("jabłko", image_model_id="SDXL-Turbo")
+
+    assert translated == "an apple, centered, fully visible, plain uncluttered background"
+
+
 def test_generation_translation_uses_compact_prompt_and_preserves_scene_constraints():
     client = FakeClient(['{"prompt":"A single pink dog, no forest, on a white background"}'])
     interpreter = IntentInterpreter(client, model_id="Qwen2.5-1.5B-Instruct-GGUF-Q6_K")
@@ -343,8 +375,24 @@ def test_generation_translation_uses_compact_prompt_and_preserves_scene_constrai
     assert translated == "A single pink dog, no forest, on a white background"
     assert len(client.calls) == 1
     system_prompt = client.calls[0][1][0]["content"]
-    assert len(system_prompt) < 3000
-    assert "kolor" in system_prompt.casefold()
-    assert "negatyw" in system_prompt.casefold() or "bez" in system_prompt.casefold()
-    assert "Deszcz nie oznacza śniegu" in system_prompt
+    assert len(system_prompt) < 1000
+    assert "color" in system_prompt.casefold()
+    assert "negative constraint" in system_prompt.casefold()
+    assert "jabłko" in system_prompt or "apple" in system_prompt
     assert client.calls[0][1][1]["content"] == "Stwórz obraz jednego różowego psa, bez lasu, na białym tle"
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        "```text\nan apple, centered, fully visible\n```",
+        "```\nan apple, centered, fully visible\n```",
+    ],
+)
+def test_generation_translation_accepts_plain_text_inside_markdown_fence(response):
+    client = FakeClient([response])
+    interpreter = IntentInterpreter(client, model_id="Qwen2.5-1.5B-Instruct-GGUF-Q6_K")
+
+    translated = interpreter.translate_generation_prompt("jabłko", image_model_id="SD-Turbo")
+
+    assert translated == "an apple, centered, fully visible"

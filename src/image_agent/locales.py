@@ -16,19 +16,24 @@ SUPPORTED_LANGS = ("PL", "EN")
 LOCALES: dict[str, dict] = {
     "PL": {
         "cli": {
-            "description": "Lokalny, model-agnostic agent graficzny zasilany przez Lemonade.",
+            "description": "Lokalny agent do obsługi obrazów, niezależny od używanego modelu, zasilany przez Lemonade.",
             "epilog": 'Przykład: image-agent "Wygeneruj statek kosmiczny" --model SDXL-Turbo '
             "--width 512 --height 512 --steps 4",
             "help": {
+                "usage": "użycie:",
+                "positional_arguments": "Argumenty pozycyjne",
+                "options": "Opcje",
+                "help": "Pokaż tę pomoc i zakończ działanie",
+                "request_id": "Identyfikator korelacyjny dołączany do odpowiedzi JSON (wymaga --json)",
                 "text": "Zadanie obrazowe w języku naturalnym",
-                "model": "Jawne ID pobranego modelu obrazu Lemonade",
-                "llm": "Nazwa lub początek ID pobranego modelu chat z Lemonade; wybiera LLM interpretera",
-                "list_llm": "Wyświetl pobrane modele Lemonade oznaczone jako chat i zakończ",
+                "model": "Identyfikator pobranego modelu generowania obrazów w Lemonade.",
+                "llm": "Nazwa lub początek identyfikatora pobranego modelu konwersacyjnego Lemonade używanego do interpretacji poleceń.",
+                "list_llm": "Wyświetl pobrane modele konwersacyjne Lemonade i zakończ działanie.",
                 "width": "Szerokość generowania w pikselach",
                 "height": "Wysokość generowania w pikselach",
                 "steps": "Liczba kroków generowania, jeśli obsługiwana przez model",
-                "format": "Format pliku wyjściowego (np. png, jpeg, webp); bez wartości uruchamia wybór interaktywny",
-                "resize": "Lokalny Real-ESRGAN v3: 0x (bez powiększania, domyślnie), 2x, 3x, 4x, 8x, 16x lub własny mnożnik",
+                "format": "Format obrazu wyjściowego (np. png, jpeg, webp); bez wartości wybór interaktywny.",
+                "resize": "Lokalny Real-ESRGAN v3: bez powiększania (domyślnie) lub skalowanie AI 2x, 3x, 4x, 8x, 16x albo własny współczynnik.",
                 "denoise_strength": "Siła odszumiania Real-ESRGAN v3 (0–1; domyślnie 0.5), wymaga -r",
                 "cfg_scale": "Skala CFG, jeśli obsługiwana przez model",
                 "seed": "Ziarno generowania, jeśli obsługiwane przez model",
@@ -98,6 +103,11 @@ LOCALES: dict[str, dict] = {
             "epilog": 'Example: image-agent "Generate a spaceship" --model SDXL-Turbo '
             "--width 512 --height 512 --steps 4",
             "help": {
+                "usage": "usage:",
+                "positional_arguments": "positional arguments",
+                "options": "options",
+                "help": "show this help message and exit",
+                "request_id": "Correlation ID echoed in JSON responses (requires --json)",
                 "text": "Natural-language image task",
                 "model": "Explicit downloaded Lemonade image model ID",
                 "llm": "Name or ID prefix of a downloaded Lemonade chat model used by the interpreter",

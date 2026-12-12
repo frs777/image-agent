@@ -316,7 +316,9 @@ class ImageApplication:
         previous_model_id = getattr(self._interpreter, "model_id", None)
         self._interpreter.model_id = selected_interpreter.id
         try:
-            translated_prompt = self._interpreter.translate_generation_prompt(user_text)
+            translated_prompt = self._interpreter.translate_generation_prompt(
+                user_text, image_model_id=image_model.id
+            )
         finally:
             if had_model_id:
                 self._interpreter.model_id = previous_model_id

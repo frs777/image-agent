@@ -3,14 +3,16 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import tempfile
 from collections.abc import Sequence
+from pathlib import Path
 from typing import Any
 
 from .application import ImageApplication
 from .catalog import ModelCatalog, resolve_chat_model
 from .config import AppConfig
 from .delegation import build_error_payload, build_success_payload, validate_request_id
-from .image_ops import available_output_formats, upscale_preset_plan
+from .image_ops import available_image_output_formats, upscale_preset_plan
 from .locales import DEFAULT_LANG, t
 from .models import ModelInfo
 
@@ -45,12 +47,50 @@ def _request_id(value: str) -> str:
     return validated
 
 
+class _LocalizedArgumentParser(argparse.ArgumentParser):
+    def __init__(self, *args, lang: str = DEFAULT_LANG, **kwargs):
+        self._lang = lang
+        super().__init__(*args, **kwargs)
+
+    def format_help(self) -> str:
+        help_text = super().format_help()
+        return help_text.replace("usage:", t("cli.help.usage", self._lang), 1)
+
+
+def _prepare_format_flag_args(argv: Sequence[str]) -> list[str]:
+    """Keep a prompt after bare -f/--format from being consumed as its value."""
+    formats = set(available_image_output_formats()) | {"JPG", "JPE"}
+    prepared: list[str] = []
+    index = 0
+    while index < len(argv):
+        token = argv[index]
+        if token in {"-f", "--format"}:
+            next_value = argv[index + 1] if index + 1 < len(argv) else None
+            if next_value is not None and not next_value.startswith("-"):
+                normalized = next_value.strip().upper()
+                if normalized in formats:
+                    prepared.extend((token, next_value))
+                    index += 2
+                    continue
+            prepared.append(f"{token}=__interactive__")
+            index += 1
+            continue
+        prepared.append(token)
+        index += 1
+    return prepared
+
+
 def build_parser(lang: str = DEFAULT_LANG) -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+    parser = _LocalizedArgumentParser(
         prog="image-agent",
         description=t("cli.description", lang),
         epilog=t("cli.epilog", lang),
+        add_help=False,
+        lang=lang,
     )
+    parser._positionals.title = t("cli.help.positional_arguments", lang)
+    parser._optionals.title = t("cli.help.options", lang)
+    parser.add_argument("-h", "--help", action="help", help=t("cli.help.help", lang))
     parser.add_argument("text", nargs="?", help=t("cli.help.text", lang))
     parser.add_argument("--request", dest="request_option", help=argparse.SUPPRESS)
     parser.add_argument("-m", "--model", help=t("cli.help.model", lang))
@@ -87,6 +127,10 @@ def build_parser(lang: str = DEFAULT_LANG) -> argparse.ArgumentParser:
     )
     parser.add_argument("-o", "--output", help=t("cli.help.output", lang))
     parser.add_argument(
+        "--temporary-output", action="store_true",
+        help="Keep an explicit output in the system temporary directory; do not copy it to the output directory.",
+    )
+    parser.add_argument(
         "-j",
         "--json",
         action="store_true",
@@ -96,7 +140,7 @@ def build_parser(lang: str = DEFAULT_LANG) -> argparse.ArgumentParser:
     parser.add_argument(
         "--request-id",
         type=_request_id,
-        help="Correlation ID echoed in JSON responses (requires --json)",
+        help=t("cli.help.request_id", lang),
     )
     parser.add_argument(
         "-d", "--dry-run", action="store_true", help=t("cli.help.dry_run", lang)
@@ -115,7 +159,7 @@ def _choose_output_format(value: str | None, lang: str) -> str | None:
     if value is None:
         return None
     if value == "__interactive__":
-        formats = available_output_formats()
+        formats = available_image_output_formats()
         print("Dostępne formaty wyjściowe:" if lang == "PL" else "Available output formats:")
         for index, name in enumerate(formats, start=1):
             print(f"  {index}. {name}")
@@ -127,7 +171,7 @@ def _choose_output_format(value: str | None, lang: str) -> str | None:
     normalized = value.strip().upper()
     if normalized in {"JPG", "JPE"}:
         normalized = "JPEG"
-    if normalized not in available_output_formats():
+    if normalized not in available_image_output_formats():
         raise ValueError(f"Unsupported output format: {value!r}")
     return normalized
 
@@ -186,9 +230,17 @@ def _choose_resize_preset(value: str | None, lang: str) -> tuple[str | None, tup
 def _interactive_file_wizard(
     app, resize_value, format_value, dry_run, lang, denoise_strength=0.5
 ):
-    resize_choice = resize_value if resize_value is not None else "__interactive__"
-    preset, dimensions = _choose_resize_preset(resize_choice, lang)
-    if preset is None and dimensions is None:
+    # A format-only request is conversion, not an upscaling wizard.
+    # Do not ask for scaling unless the user explicitly supplied -r/--resize.
+    if resize_value is None and format_value is not None:
+        preset, dimensions = None, None
+    else:
+        resize_choice = resize_value if resize_value is not None else "__interactive__"
+        preset, dimensions = _choose_resize_preset(resize_choice, lang)
+    if preset is None and dimensions is None and (
+        format_value is None
+        or (resize_value == "__interactive__" and format_value == "__interactive__")
+    ):
         if lang == "PL":
             print("Skalowanie 0x wybrane — pominięto format wyjściowy i plik źródłowy.")
             print("Podsumowanie:")
@@ -273,7 +325,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
 
     parser = build_parser(lang)
-    args = parser.parse_args(argv)
+    args = parser.parse_args(_prepare_format_flag_args(argv))
 
     if args.text is not None and args.request_option is not None:
         parser.error(t("error.both_request_and_text", lang))
@@ -289,6 +341,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("Denoise strength must be between 0 and 1")
     if args.denoise_strength is not None and args.resize_preset is None:
         parser.error("--denoise-strength requires -r/--resize")
+    if args.temporary_output:
+        if args.output is None:
+            parser.error("--temporary-output requires --output inside the system temporary directory")
+        if args.text is None and args.request_option is None:
+            parser.error("--temporary-output requires an explicit image request")
+        if args.resize_preset is not None or args.output_format is not None:
+            parser.error("--temporary-output cannot be combined with -r/--resize or -f/--format; combined workflows manage their own temporary files")
+        temporary_root = Path(tempfile.gettempdir()).resolve()
+        temporary_output_path = Path(args.output).expanduser().resolve()
+        try:
+            temporary_output_path.relative_to(temporary_root)
+        except ValueError:
+            parser.error("--temporary-output path must be inside the system temporary directory")
 
     request = args.request_option if args.request_option is not None else args.text
     overrides = {
@@ -430,11 +495,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             if answer not in {"t", "tak", "y", "yes"}:
                 print("Anulowano.")
                 return 1
-            result = _run_application(app, request, False, overrides)
-            if result.status != "completed" or not result.output_path:
-                raise RuntimeError("Generation did not produce an output image; post-processing was not started")
-            result = app.process_file(
-                result.output_path, resize_preset=resize_preset,
+            result = _execute_generation_and_postprocess(
+                app,
+                request,
+                overrides,
+                resize_preset=resize_preset,
                 resize_dimensions=resize_dimensions,
                 output_format=output_format,
                 denoise_strength=denoise_strength,
@@ -447,7 +512,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 2
     else:
         try:
-            result = _run_application(app, request, args.dry_run, overrides)
+            result = _run_application(
+                app, request, args.dry_run, overrides,
+                copy_explicit_output=not args.temporary_output,
+            )
             if (
                 result.status == "needs_selection"
                 and not args.json_output
@@ -456,7 +524,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                 selected = _prompt_model_selection(result.available_models, lang)
                 if selected is not None:
                     overrides["model_id"] = selected
-                    result = _run_application(app, request, args.dry_run, overrides)
+                    result = _run_application(
+                app, request, args.dry_run, overrides,
+                copy_explicit_output=not args.temporary_output,
+            )
         except Exception as exc:  # noqa: BLE001 - top-level task boundary serializes every failure.
             if args.json_output:
                 print(
@@ -474,10 +545,58 @@ def main(argv: Sequence[str] | None = None) -> int:
     return 3 if result.status == "needs_selection" else 0
 
 
-def _run_application(app, request: str, dry_run: bool, overrides: dict):
+def _run_application(
+    app,
+    request: str,
+    dry_run: bool,
+    overrides: dict | None,
+    *,
+    copy_explicit_output: bool = True,
+):
+    kwargs = {}
     if overrides:
-        return app.run(request, dry_run=dry_run, overrides=overrides)
-    return app.run(request, dry_run=dry_run)
+        kwargs["overrides"] = overrides
+    if not copy_explicit_output:
+        kwargs["copy_explicit_output"] = False
+    return app.run(request, dry_run=dry_run, **kwargs)
+
+
+def _execute_generation_and_postprocess(
+    app,
+    request: str,
+    overrides: dict | None,
+    *,
+    resize_preset: str | None,
+    resize_dimensions: tuple[int, int] | None = None,
+    output_format: str | None = None,
+    denoise_strength: float = 0.5,
+):
+    """Keep the generated source private until post-processing produces the deliverable."""
+    from tempfile import TemporaryDirectory
+
+    generation_overrides = dict(overrides or {})
+    final_output_path = generation_overrides.pop("output_path", None)
+    with TemporaryDirectory(prefix="image-agent-workflow-") as temporary_dir:
+        generation_overrides["output_path"] = str(Path(temporary_dir) / "generated.png")
+        generated = _run_application(
+            app,
+            request,
+            False,
+            generation_overrides,
+            copy_explicit_output=False,
+        )
+        if generated.status != "completed" or not generated.output_path:
+            raise RuntimeError(
+                "Generation did not produce an output image; post-processing was not started"
+            )
+        return app.process_file(
+            generated.output_path,
+            resize_preset=resize_preset,
+            resize_dimensions=resize_dimensions,
+            output_format=output_format,
+            output_path=final_output_path,
+            denoise_strength=denoise_strength,
+        )
 
 
 def _prompt_interpreter_model(
@@ -548,6 +667,45 @@ def _prompt_interpreter_model(
     return model_ids[selected_index]
 
 
+def _choose_generation_upscale(lang: str = DEFAULT_LANG) -> str | None:
+    if lang == "EN":
+        print("Upscaling:")
+        print("  0. Disabled (0x) — default")
+        print("  1. AI upscale 2x")
+        print("  2. AI upscale 3x")
+        print("  3. AI upscale 4x")
+        print("  4. AI upscale 8x")
+        print("  5. AI upscale 16x")
+        print("  6. Custom factor")
+        answer = input("Upscaling [0]: ").strip() or "0"
+    else:
+        print("Skalowanie:")
+        print("  0. Wyłączone (0x) — domyślnie")
+        print("  1. AI upscale 2x")
+        print("  2. AI upscale 3x")
+        print("  3. AI upscale 4x")
+        print("  4. AI upscale 8x")
+        print("  5. AI upscale 16x")
+        print("  6. Własny mnożnik")
+        answer = input("Skalowanie [0]: ").strip() or "0"
+
+    if answer.casefold() in {"0", "0x"}:
+        return None
+
+    choices = {"1": "2x", "2": "3x", "3": "4x", "4": "8x", "5": "16x"}
+    if answer == "6":
+        prompt = (
+            "Custom upscale factor (e.g. 5x or 5.5x): "
+            if lang == "EN"
+            else "Własny mnożnik (np. 5x lub 5.5x): "
+        )
+        answer = input(prompt).strip()
+    elif answer in choices:
+        answer = choices[answer]
+
+    return str(upscale_preset_plan(answer)["preset"])
+
+
 def _interactive_generation_wizard(
     app, dry_run: bool, initial_overrides: dict, lang: str = DEFAULT_LANG
 ):
@@ -606,6 +764,16 @@ def _interactive_generation_wizard(
         value = _prompt_parameter(label, default, value_type, lang)
         overrides[name] = value
 
+    resize_preset = _choose_generation_upscale(lang)
+    processing_plan = None
+    denoise_strength = 0.5
+    if resize_preset is not None:
+        processing_plan = app.validate_processing(
+            resize_preset=resize_preset,
+            output_format=None,
+            denoise_strength=denoise_strength,
+        )
+
     prompt = input(t("wizard.prompt", lang)).strip()
     if not prompt:
         raise ValueError(t("error.empty_prompt", lang))
@@ -619,13 +787,32 @@ def _interactive_generation_wizard(
     for name, label_path, _ in parameter_specs[2:]:
         if name in overrides:
             print(f"  {t(label_path, lang)}: {overrides[name]}")
+    scale_label = resize_preset or (
+        "disabled (0x)" if lang == "EN" else "wyłączone (0x)"
+    )
+    print(f"  {'Upscaling' if lang == 'EN' else 'Skalowanie'}: {scale_label}")
+    if processing_plan is not None:
+        model_label = "AI model" if lang == "EN" else "Model AI"
+        denoise_label = "Denoise strength" if lang == "EN" else "Siła odszumiania"
+        print(f"  {model_label}: {processing_plan['upscale_model_id']}")
+        print(f"  {denoise_label}: {denoise_strength}")
     print(f"  {t('wizard.summary_prompt', lang)}: {prompt}")
     answer = input(t("wizard.confirm", lang)).strip().casefold()
     if answer not in {"t", "tak", "y", "yes"}:
         print(t("wizard.cancelled", lang))
         return None
 
-    return _run_application(app, prompt, dry_run, overrides)
+    if resize_preset is None or dry_run:
+        return _run_application(app, prompt, dry_run, overrides)
+    return _execute_generation_and_postprocess(
+        app,
+        prompt,
+        overrides,
+        resize_preset=resize_preset,
+        resize_dimensions=None,
+        output_format=None,
+        denoise_strength=denoise_strength,
+    )
 
 
 def _prompt_parameter(

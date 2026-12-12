@@ -156,7 +156,7 @@ image-agent -r 8x -f webp
 
 CLI obsługuje dwa języki: polski (domyślny) i angielski. Jawnego wyboru można dokonać flagą `--lang PL` lub `--lang EN` (skrót `-l PL` / `-l EN`) — działa ona również samodzielnie, na przykład `image-agent --help --lang EN` wypisuje pomoc po angielsku bez uruchamiania kreatora.
 
-W trybie interaktywnym (uruchomienie bez argumentów w terminalu) kreator pyta na początku o język (`Język / Language [1]:`). Pusta odpowiedź lub `1` wybiera Polski; `2` wybiera English. Gdy podano `--lang`, pytanie o język jest pomijane i respektowany jest jawny wybór. Wybrany język obowiązuje wszystkie kolejne komunikaty: menu modeli, pytania o parametry, podsumowanie, potwierdzenie generowania, błędy walidacji oraz pomoc argparse. Teksty machine-readable (JSON wyjścia, nazwy flag, klucze wyników) pozostają nieprzetłumaczone.
+W trybie interaktywnym (uruchomienie bez argumentów w terminalu) kreator pyta na początku o język (`Język / Language [1]:`). Pusta odpowiedź lub `1` wybiera Polski; `2` wybiera English. Gdy podano `--lang`, pytanie o język jest pomijane i respektowany jest jawny wybór. Wybrany język obowiązuje wszystkie kolejne komunikaty: menu modeli, pytania o parametry, podsumowanie, potwierdzenie generowania, błędy walidacji oraz pomoc argparse. Teksty machine-readable (JSON wyjścia, nazwy flag, klucze wyników) pozostają nieprzetłumaczone. W głównym kreatorze generowania po parametrach obrazu pojawia się wybór skalowania (`0x`, `2x`, `3x`, `4x`, `8x`, `16x` lub własny mnożnik). `0x` jest domyślne i pozostawia obraz w natywnej rozdzielczości bez uruchamiania post-processingu. Dodatnia skala automatycznie przetwarza plik właśnie wygenerowany przez Image Agent — nie pyta o format ani ścieżkę źródłową. Oddzielny kreator `-r` nadal służy do skalowania wskazanego pliku zewnętrznego.
 
 Domyślny katalog wynikowy to `/home/frs/Obrazy/lemonade`. Jeśli polecenie nie zawiera ścieżki docelowej, aplikacja dobiera opisową nazwę zależną od operacji i pliku źródłowego (np. `source-resized-512x512.png`, `source-converted.jpg`, `generated.png`). Gdy plik o takiej nazwie już istnieje, wybierana jest kolejna wolna nazwa z sufiksem `-2`, `-3` itd. Istniejące pliki nie są nadpisywane. Jawna ścieżka podana przez użytkownika ma pierwszeństwo. Jeśli jawna ścieżka wskazuje poza skonfigurowany katalog wynikowy, po udanym zapisie aplikacja zachowuje plik w tej lokalizacji i tworzy jego dodatkową kopię w katalogu wynikowym. Kopia nie nadpisuje istniejących plików; przy kolizji nazwy otrzymuje sufiks `-2`, `-3` itd. Jej ścieżka jest zwracana w `details.additional_output_path`. Jeśli jawny wynik już znajduje się w katalogu wynikowym, druga kopia nie powstaje. `--dry-run` nie tworzy ani pliku głównego, ani kopii.
 
@@ -234,8 +234,8 @@ Sieć wykonuje rekonstrukcję x4. Parametr wyjściowy `outscale` stosuje po niej
 | `2x` | outscale 2 | 2× |
 | `3x` | outscale 3 | 3× |
 | `4x` | outscale 4 | 4× |
-| `8x` | outscale 4, potem outscale 2 | 8× |
-| `16x` | outscale 4, potem outscale 4 | 16× |
+| `8x` | jedna rekonstrukcja x4, następnie resampling do 8× | 8× |
+| `16x` | jedna rekonstrukcja x4, następnie resampling do 16× | 16× |
 
 ### Wagi i zależności
 

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "local-image-agent"
-version = "0.1.0"
+version = "0.3.0"
 description = "Model-agnostic local image agent for OpenCode and Lemonade"
 requires-python = ">=3.14,<3.15"
 dependencies = ["Pillow==13.0.0"]
@@ -12,6 +12,7 @@ dependencies = ["Pillow==13.0.0"]
 [project.scripts]
 image-agent = "image_agent.cli:main"
 image-agent-gui = "image_agent.gui.main:main"
+image-agent-desktop-install = "image_agent.desktop:main"
 
 [project.optional-dependencies]
 test = ["pytest==9.2.0"]
@@ -28,7 +29,13 @@ realesrgan = [
 where = ["src"]
 
 [tool.setuptools.package-data]
-image_agent = ["prompts/*.md", "gui/qml/*.qml"]
+image_agent = ["prompts/*.md", "gui/qml/*.qml", "assets/*.svg"]
+
+[tool.setuptools.data-files]
+"share/image-agent/models/realesrgan" = [
+    "models/realesrgan/realesr-general-x4v3.pth",
+    "models/realesrgan/realesr-general-wdn-x4v3.pth",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -39,3 +46,4 @@ markers = ["integration: tests that call the local Lemonade service"]
 "src/image_agent/application.py" = ["I001", "UP035"]
 "tests/unit/test_application.py" = ["I001", "F401"]
 "tests/unit/test_storage.py" = ["I001", "F401"]
+"src/image_agent/desktop.py" = ["S603"]

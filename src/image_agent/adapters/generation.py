@@ -49,7 +49,7 @@ class GenerationAdapter:
 
 
 def build_generation_options(intent: ImageIntent, model: ModelInfo) -> dict[str, Any]:
-    """Build only options explicitly declared by the selected Lemonade model."""
+    """Build declared model options plus the required SDXL-Base sampler override."""
     declared = model.recipe_options
     requested = {
         "width": intent.width,
@@ -73,6 +73,8 @@ def build_generation_options(intent: ImageIntent, model: ModelInfo) -> dict[str,
         value = getattr(intent, name)
         if value is not None:
             options[name] = value
+    if model.id == "SDXL-Base-1.0":
+        options["sample_method"] = "euler_a"
     return options
 
 

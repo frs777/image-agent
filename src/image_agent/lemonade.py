@@ -86,7 +86,9 @@ class HttpClientTransport:
 
 
 class LemonadeClient:
-    GENERATION_OPTIONS = frozenset({"size", "n", "response_format", "steps", "cfg_scale", "seed"})
+    GENERATION_OPTIONS = frozenset({
+        "size", "n", "response_format", "steps", "cfg_scale", "seed", "sample_method",
+    })
     UPSCALE_OPTIONS = frozenset({"upscale_factor"})
 
     def __init__(
@@ -151,12 +153,19 @@ class LemonadeClient:
         _positive_integer_option(normalized, "steps")
         _non_negative_number_option(normalized, "cfg_scale")
         _integer_option(normalized, "seed")
-        return self._request("POST", "/v1/images/generations", {
-            "model": model,
-            "prompt": prompt,
-            **normalized,
-            "response_format": "b64_json",
-        })
+        if "sample_method" in normalized:
+            _require_non_empty_string(normalized["sample_method"], "sample_method")
+        return self._request(
+            "POST",
+            "/v1/images/generations",
+            {
+                "model": model,
+                "prompt": prompt,
+                **normalized,
+                "response_format": "b64_json",
+            },
+            read_timeout=self.config.generation_read_timeout,
+        )
 
     def upscale_image(
         self,
@@ -180,6 +189,8 @@ class LemonadeClient:
         method: str,
         endpoint: str,
         payload: Mapping[str, Any] | None = None,
+        *,
+        read_timeout: float | None = None,
     ) -> dict[str, Any]:
         headers = {"Accept": "application/json"}
         if payload is not None:
@@ -195,7 +206,7 @@ class LemonadeClient:
                 payload,
                 headers,
                 self.config.connect_timeout,
-                self.config.read_timeout,
+                self.config.read_timeout if read_timeout is None else read_timeout,
             )
         except (OSError, TimeoutError, HTTPException) as exc:
             raise LemonadeConnectionError(f"Lemonade request {method} {endpoint} failed: {exc}") from exc

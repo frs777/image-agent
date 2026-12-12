@@ -21,6 +21,7 @@ class FakeApplication:
     def __init__(self):
         self.run_calls = []
         self.intent_calls = []
+        self.process_calls = []
         self._models = (
             ModelInfo("SD-Turbo", labels=("image",), downloaded=True),
             ModelInfo("Qwen3-4B", labels=("chat",), downloaded=True),
@@ -70,6 +71,7 @@ class FakeApplication:
         return {}
 
     def process_file(self, source_path, **kwargs):
+        self.process_calls.append((source_path, dict(kwargs)))
         output = Path(kwargs["output_path"])
         output.parent.mkdir(parents=True, exist_ok=True)
         Image.new("RGB", (16, 12), (40, 30, 20)).save(output)
@@ -428,3 +430,173 @@ def test_timeout_error_is_explained_in_polish_without_hiding_traceback():
     assert formatted.splitlines()[0].startswith("Przekroczono czas oczekiwania")
     assert "POST /v1/chat/completions" in formatted
     assert "Traceback: original details" in formatted
+
+
+
+def test_generation_pipeline_upscales_locally_before_format_conversion(tmp_path, qt_app):
+    app = FakeApplication()
+    controller = ImageAgentController(app, staging_root=tmp_path)
+    completed = QSignalSpy(controller.previewReady)
+
+    controller.startGeneration(
+        "A lighthouse on a rocky coast",
+        "SD-Turbo",
+        "Qwen3-4B",
+        "960",
+        "600",
+        "",
+        "",
+        "WEBP",
+        ImageAgentController.LOCAL_UPSCALE_MODEL,
+        "2",
+    )
+    _wait(completed)
+
+    assert len(app.process_calls) == 2
+    resize_source, resize_options = app.process_calls[0]
+    assert Path(resize_source).name == "generated.png"
+    assert resize_options["resize_preset"] == "2x"
+    assert Path(resize_options["output_path"]).name == "generated-upscaled.png"
+    convert_source, convert_options = app.process_calls[1]
+    assert convert_source == resize_options["output_path"]
+    assert convert_options["output_format"] == "WEBP"
+    assert controller.previewPath.endswith(".webp")
+    assert Path(controller.previewPath).is_file()
+
+
+def test_generation_pipeline_uses_selected_lemonade_upscaler(tmp_path, qt_app):
+    app = FakeApplication()
+    controller = ImageAgentController(app, staging_root=tmp_path)
+    completed = QSignalSpy(controller.previewReady)
+
+    controller.startGeneration(
+        "A lighthouse on a rocky coast",
+        "SD-Turbo",
+        "Qwen3-4B",
+        "",
+        "",
+        "",
+        "",
+        "PNG",
+        "Upscale-2x",
+        "2",
+    )
+    _wait(completed)
+
+    assert len(app.intent_calls) == 1
+    intent, options = app.intent_calls[0]
+    assert intent.operation.value == "upscale"
+    assert intent.input_path.endswith("generated.png")
+    assert intent.model_id == "Upscale-2x"
+    assert intent.upscale_factor == 2.0
+    assert options["copy_explicit_output"] is False
+    assert controller.previewPath.endswith("-upscaled.png")
+
+
+def test_generation_pipeline_zero_scale_skips_upscaler(tmp_path, qt_app):
+    app = FakeApplication()
+    controller = ImageAgentController(app, staging_root=tmp_path)
+    completed = QSignalSpy(controller.previewReady)
+
+    controller.startGeneration(
+        "A lighthouse on a rocky coast",
+        "SD-Turbo",
+        "Qwen3-4B",
+        "",
+        "",
+        "",
+        "",
+        "PNG",
+        "",
+        "0",
+    )
+    _wait(completed)
+
+    assert app.process_calls == []
+    assert app.intent_calls == []
+    assert controller.previewPath.endswith("generated.png")
+
+
+def test_generation_pipeline_rejects_upscale_without_model_when_enabled(tmp_path, qt_app):
+    app = FakeApplication()
+    controller = ImageAgentController(app, staging_root=tmp_path)
+
+    controller.startGeneration(
+        "A lighthouse on a rocky coast",
+        "SD-Turbo",
+        "Qwen3-4B",
+        "",
+        "",
+        "",
+        "",
+        "PNG",
+        "",
+        "2",
+    )
+
+    assert "model skalujący" in controller.error
+    assert controller.busy is False
+    assert app.run_calls == []
+
+
+
+def test_generation_pipeline_stops_and_reports_upscale_failure(tmp_path, qt_app):
+    class BrokenUpscalerApplication(FakeApplication):
+        def process_file(self, source_path, **kwargs):
+            if "resize_preset" in kwargs:
+                raise RuntimeError("local upscaler failed")
+            return super().process_file(source_path, **kwargs)
+
+    app = BrokenUpscalerApplication()
+    controller = ImageAgentController(app, staging_root=tmp_path)
+    failed = QSignalSpy(controller.operationFailed)
+
+    controller.startGeneration(
+        "A lighthouse on a rocky coast",
+        "SD-Turbo",
+        "Qwen3-4B",
+        "",
+        "",
+        "",
+        "",
+        "PNG",
+        ImageAgentController.LOCAL_UPSCALE_MODEL,
+        "2",
+    )
+    _wait(failed)
+
+    assert "local upscaler failed" in controller.errorDetails
+    assert controller.previewPath == ""
+    assert controller.busy is False
+    assert app.process_calls == []
+
+
+def test_generation_pipeline_accepts_custom_local_upscale_multiplier(tmp_path, qt_app):
+    app = FakeApplication()
+    controller = ImageAgentController(app, staging_root=tmp_path)
+    completed = QSignalSpy(controller.previewReady)
+
+    controller.startGeneration(
+        "A lighthouse on a rocky coast",
+        "SD-Turbo",
+        "Qwen3-4B",
+        "",
+        "",
+        "",
+        "",
+        "PNG",
+        ImageAgentController.LOCAL_UPSCALE_MODEL,
+        "2.5",
+    )
+    _wait(completed)
+
+    assert app.process_calls[0][1]["resize_preset"] == "2.5x"
+    assert controller.previewPath.endswith("generated-upscaled.png")
+
+
+def test_generation_upscale_scale_options_expose_local_choices(tmp_path):
+    controller = ImageAgentController(FakeApplication(), staging_root=tmp_path)
+
+    assert controller.generationUpscaleScaleOptions(
+        ImageAgentController.LOCAL_UPSCALE_MODEL
+    ) == ["2", "3", "4", "8", "16", "Własny mnożnik…"]

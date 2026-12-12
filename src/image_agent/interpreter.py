@@ -43,11 +43,17 @@ class IntentInterpreter:
             Path(__file__).parent / "prompts" / "generation_system.md"
         )
 
-    def translate_generation_prompt(self, user_text: str) -> str:
-        """Translate a GUI image description using a compact, generation-only prompt."""
+    def translate_generation_prompt(
+        self, user_text: str, *, image_model_id: str | None = None
+    ) -> str:
+        """Translate a GUI description into a prompt tuned to the selected image model."""
         if not isinstance(user_text, str) or not user_text.strip():
             raise ValueError("user_text must be a non-empty string")
         system_prompt = self._generation_prompt_path.read_text(encoding="utf-8")
+        if image_model_id is not None:
+            if not isinstance(image_model_id, str) or not image_model_id.strip():
+                raise ValueError("image_model_id must be a non-empty string")
+            system_prompt += "\n\n" + _generation_model_guidance(image_model_id)
         response = self._client.chat_completion(
             self.model_id,
             [
@@ -56,17 +62,12 @@ class IntentInterpreter:
             ],
             temperature=0.0,
         )
-        payload = _extract_json_object(_assistant_content(response))
-        if set(payload) != {"prompt"}:
-            raise IntentInterpretationError(
-                "Generation translator must return only the prompt field"
-            )
-        translated = payload.get("prompt")
-        if not isinstance(translated, str) or not translated.strip():
+        translated = _extract_generation_prompt(_assistant_content(response))
+        if not translated:
             raise IntentInterpretationError(
                 "Generation translator returned an empty or invalid prompt"
             )
-        return translated.strip()
+        return translated
 
     def interpret(self, user_text: str, catalog: ModelCatalog) -> ImageIntent:
         if not isinstance(user_text, str) or not user_text.strip():
@@ -148,6 +149,57 @@ class IntentInterpreter:
             ) from last_error
 
         return intent
+
+
+def _generation_model_guidance(model_id: str) -> str:
+    """Keep prompt length and structure aligned with the selected SD-family model."""
+    normalized = model_id.casefold()
+    if "turbo" in normalized or normalized == "sd-turbo":
+        return (
+            f"Image model: {model_id}. TURBO PROMPT PROFILE: use a short subject-first "
+            "phrase (about 5–15 words). Avoid long clauses, repeated tags, weights, and "
+            "negative-prompt syntax. For a lone subject, add only: centered, fully visible, "
+            "plain uncluttered background. Never invent visual attributes."
+        )
+    if "sdxl-base" in normalized:
+        return (
+            f"Image model: {model_id}. SDXL BASE PROMPT PROFILE: use one clear natural "
+            "sentence (about 12–30 words). Subject first; then specified appearance, action, "
+            "setting, and composition. Avoid tag piles and unsupported quality claims. For "
+            "a lone subject, add only: centered, fully visible, plain uncluttered background. "
+            "Never invent visual attributes."
+        )
+    return (
+        f"Image model: {model_id}. Use a concise, grammatical, subject-first prompt. "
+        "For a lone subject, add only neutral framing: centered, fully visible, plain "
+        "uncluttered background. Never invent visual attributes."
+    )
+
+
+def _extract_generation_prompt(content: str) -> str:
+    """Accept plain text, plain-text Markdown fences, and legacy prompt JSON."""
+    text = content.strip()
+    if text.startswith("```"):
+        lines = text.splitlines()
+        if len(lines) >= 2 and lines[-1].strip().startswith("```"):
+            text = "\n".join(lines[1:-1]).strip()
+        else:
+            text = "\n".join(lines[1:]).strip()
+
+    if text.startswith("{"):
+        payload = _extract_json_object(text)
+        if set(payload) != {"prompt"}:
+            raise IntentInterpretationError(
+                "Generation translator must return only the prompt field"
+            )
+        value = payload.get("prompt")
+        if not isinstance(value, str):
+            raise IntentInterpretationError(
+                "Generation translator returned an empty or invalid prompt"
+            )
+        return value.strip()
+
+    return text.strip().strip(chr(92) + chr(34) + chr(39) + chr(96) + " ")
 
 
 def _assistant_content(response: Mapping[str, Any]) -> str:

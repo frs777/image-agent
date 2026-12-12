@@ -4,7 +4,12 @@ from pathlib import Path
 from PIL import Image
 from PySide6.QtCore import QObject, Qt, QUrl, qInstallMessageHandler
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtQml import QQmlApplicationEngine, QQmlExpression
+from PySide6.QtQml import (
+    QQmlApplicationEngine,
+    QQmlComponent,
+    QQmlEngine,
+    QQmlExpression,
+)
 from PySide6.QtQuick import QQuickWindow
 from PySide6.QtTest import QSignalSpy
 
@@ -71,6 +76,48 @@ def test_window_tracks_system_scheme_and_allows_manual_dark_theme():
     assert theme_selector.property("currentIndex") == 1
     assert app.styleHints().colorSchemeChanged is not None
     assert engine.rootObjects()
+
+
+def test_theme_aware_combo_boxes_use_shared_colors(tmp_path):
+    selectors_by_operation = {
+        "generate": (
+            "languageSelector",
+            "themeSelector",
+            "imageModelSelector",
+            "interpreterModelSelector",
+            "generationSizeSelector",
+            "outputFormatSelector",
+            "generationUpscaleModelSelector",
+            "generationUpscaleScaleSelector",
+        ),
+        "upscale": ("upscaleModelSelector", "upscaleScaleSelector"),
+        "convert": ("convertFormatSelector",),
+    }
+    for theme_mode, field_color, popup_color in (
+        (1, "#f3f5f8", "#f7f8fa"),
+        (2, "#252b36", "#20242d"),
+    ):
+        for operation, object_names in selectors_by_operation.items():
+            settings = ImageAgentSettings(
+                str(tmp_path / f"{operation}-{theme_mode}.ini")
+            )
+            settings.setThemeMode(theme_mode)
+            app, engine, window = _load_main_window(settings=settings)
+            window.setProperty("selectedOperation", operation)
+            app.processEvents()
+            for object_name in object_names:
+                combo = window.findChild(QObject, object_name)
+                assert combo is not None, f"Missing ComboBox: {object_name}"
+                background = _qml_value(engine, combo, "background.color")
+                assert background.name() == field_color, (
+                    f"{object_name} should use the shared theme background, "
+                    f"not {background.name()}"
+                )
+                popup_background = _qml_value(engine, combo, "popup.background.color")
+                assert popup_background.name() == popup_color, (
+                    f"{object_name} popup should use the shared theme background, "
+                    f"not {popup_background.name()}"
+                )
 
 
 def test_theme_preference_is_persisted_and_restored(tmp_path):
@@ -316,7 +363,7 @@ def test_qml_generate_button_calls_backend_and_shows_preview(tmp_path):
         time.sleep(0.01)
 
     assert completed.count() == 1
-    assert backend.iconUrl.endswith("image4.svg")
+    assert backend.iconUrl.endswith("image-agent.svg")
     assert Path(backend.previewPath).is_file()
     preview_panel = window.findChild(QObject, "imagePreview")
     assert preview_panel is not None
@@ -488,4 +535,120 @@ def test_save_dialog_acceptance_saves_to_the_selected_local_file(tmp_path):
     suggested = dialog.property("selectedFile")
     assert isinstance(suggested, QUrl)
     assert suggested.toLocalFile() == str(destination_folder / "next-result.png")
+    assert engine.rootObjects()
+
+
+def test_interpreter_selector_prefers_qwen25_15b_when_available(tmp_path):
+    class PreferredInterpreterApplication(QmlFakeApplication):
+        def interpreter_models(self):
+            return (
+                ModelInfo("Qwen3-4B", labels=("chat",), downloaded=True),
+                ModelInfo("Qwen2.5-1.5B", labels=("chat",), downloaded=True),
+            )
+
+    app = QGuiApplication.instance() or QGuiApplication([])
+    backend = ImageAgentController(PreferredInterpreterApplication(), staging_root=tmp_path)
+    models_loaded = QSignalSpy(backend.modelsChanged)
+    backend.refreshModels()
+    deadline = time.monotonic() + 5
+    while models_loaded.count() == 0 and time.monotonic() < deadline:
+        app.processEvents()
+        time.sleep(0.01)
+    assert models_loaded.count() == 1
+
+    _app, engine, window = _load_main_window(backend)
+    selector = window.findChild(QObject, "interpreterModelSelector")
+    assert selector is not None
+    assert selector.property("currentText") == "Qwen2.5-1.5B"
+    assert engine.rootObjects()
+
+
+def test_interpreter_selector_shows_qwen25_recommendation_when_unavailable(tmp_path):
+    backend = ImageAgentController(QmlFakeApplication(), staging_root=tmp_path)
+    _app, engine, window = _load_main_window(backend)
+    selector = window.findChild(QObject, "interpreterModelSelector")
+    recommendation = window.findChild(QObject, "interpreterModelRecommendation")
+    assert selector is not None
+    assert recommendation is not None
+    assert recommendation.property("visible") is True
+    assert "Qwen2.5-1.5B" in recommendation.property("text")
+    assert engine.rootObjects()
+
+
+def test_themed_combo_box_renders_delegate_text_in_both_themes():
+    app = QGuiApplication.instance() or QGuiApplication([])
+    qml_directory = QML_DIR.as_posix()
+    warnings = []
+
+    def capture_qml_warnings(_message_type, _context, message):
+        if "ThemedComboBox.qml" in message:
+            warnings.append(message)
+
+    previous_handler = qInstallMessageHandler(capture_qml_warnings)
+    try:
+        for dark_mode in (False, True):
+            engine = QQmlEngine()
+            component = QQmlComponent(engine)
+            source = f'''\n                import QtQuick\n                import QtQuick.Controls\n                import "file:///{qml_directory}"\n                ApplicationWindow {{\n                    visible: true\n                    width: 420\n                    height: 320\n                    ThemedComboBox {{\n                        objectName: "testedCombo"\n                        width: 300\n                        darkMode: {str(dark_mode).lower()}\n                        model: ["alpha-model", "beta-model"]\n                        Component.onCompleted: popup.open()\n                    }}\n                }}\n            '''
+            component.setData(source.encode("utf-8"), QUrl())
+            window = component.create()
+            assert window is not None, [error.toString() for error in component.errors()]
+            for _ in range(10):
+                app.processEvents()
+            combo = window.findChild(QObject, "testedCombo")
+            assert combo is not None
+            assert combo.property("count") == 2
+            list_view = next(
+                child for child in combo.findChildren(QObject)
+                if child.metaObject().className() == "QQuickListView"
+            )
+            assert list_view.property("count") == 2
+            window.close()
+            engine.deleteLater()
+            app.processEvents()
+    finally:
+        qInstallMessageHandler(previous_handler)
+
+    assert warnings == [], "ComboBox delegates failed to resolve model text: " + repr(warnings)
+
+
+def test_generation_size_presets_include_960_by_600():
+    panel_qml = (QML_DIR / "GenerationPanel.qml").read_text(encoding="utf-8")
+    assert '"960 × 600"' in panel_qml
+    assert 'width = "960"; height = "600"' in panel_qml
+
+
+def test_generation_size_selector_displays_960_by_600_before_custom_size():
+    _app, engine, window = _load_main_window()
+    selector = window.findChild(QObject, "generationSizeSelector")
+    assert selector is not None
+    values = list(selector.property("model"))
+    assert values.index("960 × 600") + 1 == values.index("Własny rozmiar…")
+    assert selector.property("count") == 7
+    assert engine.rootObjects()
+
+
+
+def test_generation_upscale_controls_default_to_disabled_and_local_model(tmp_path):
+    app = QGuiApplication.instance() or QGuiApplication([])
+    backend = ImageAgentController(QmlFakeApplication(), staging_root=tmp_path)
+    models_loaded = QSignalSpy(backend.modelsChanged)
+    backend.refreshModels()
+    deadline = time.monotonic() + 5
+    while models_loaded.count() == 0 and time.monotonic() < deadline:
+        app.processEvents()
+        time.sleep(0.01)
+    assert models_loaded.count() == 1
+
+    _app, engine, window = _load_main_window(backend)
+    model_selector = window.findChild(QObject, "generationUpscaleModelSelector")
+    scale_selector = window.findChild(QObject, "generationUpscaleScaleSelector")
+    custom_scale = window.findChild(QObject, "generationCustomUpscaleScale")
+
+    assert model_selector is not None
+    assert scale_selector is not None
+    assert custom_scale is not None
+    assert model_selector.property("currentText") == ImageAgentController.LOCAL_UPSCALE_MODEL
+    assert scale_selector.property("currentText") == "0×"
+    assert custom_scale.property("visible") is False
     assert engine.rootObjects()
