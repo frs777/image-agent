@@ -7,9 +7,19 @@ import warnings
 from collections.abc import Callable, Mapping
 from math import isfinite
 from pathlib import Path
+from threading import Event
 from typing import Any
 
-from PySide6.QtCore import Property, QObject, QRunnable, QThreadPool, QUrl, Signal, Slot
+from PySide6.QtCore import (
+    Property,
+    QObject,
+    QRunnable,
+    QStandardPaths,
+    QThreadPool,
+    QUrl,
+    Signal,
+    Slot,
+)
 
 from ..application import ImageApplication, ImageTaskResult
 from ..image_ops import available_image_output_formats, preferred_output_extension
@@ -131,6 +141,30 @@ class ImageAgentController(QObject):
         self._result_execution_time = ""
         self._saved_path = ""
         self._preserve_preview_on_failure = False
+        self._generation_active = False
+        self._cancel_requested = False
+        self._generation_cancel_event: Event | None = None
+        self._generation_model_ids: tuple[str, ...] = ()
+        self._cancel_worker: _Worker | None = None
+        self._cancel_operation_finished = False
+        self._cancel_unload_finished = False
+        self._cancel_unload_error = ""
+        self._cancel_followup_unload_started = False
+
+    @Property(bool, notify=busyChanged)
+    def generationActive(self) -> bool:
+        return self._generation_active
+
+    @Property(bool, notify=busyChanged)
+    def cancelRequested(self) -> bool:
+        return self._cancel_requested
+
+    @Property(str, constant=True)
+    def picturesFolderUrl(self) -> str:
+        folder = QStandardPaths.writableLocation(QStandardPaths.PicturesLocation)
+        if not folder:
+            folder = str(Path.home() / "Pictures")
+        return QUrl.fromLocalFile(folder).toString()
 
     @Property(str, constant=True)
     def iconUrl(self) -> str:
@@ -241,9 +275,10 @@ class ImageAgentController(QObject):
     @Slot(str, result=str)
     def suggestedSaveFile(self, current_folder_url: str) -> str:
         folder_path = self._local_file_path(current_folder_url)
-        folder = Path(folder_path) if folder_path else Path.home()
+        pictures_path = self._local_file_path(self.picturesFolderUrl)
+        folder = Path(folder_path) if folder_path else Path(pictures_path)
         if not folder.is_dir():
-            folder = Path.home()
+            folder = Path(pictures_path) if Path(pictures_path).is_dir() else Path.home()
         stem = Path(self._preview_path).stem if self._preview_path else "image"
         return QUrl.fromLocalFile(
             str(folder / f"{stem}{self._format_extension(self._result_format or 'PNG')}")
@@ -317,6 +352,11 @@ class ImageAgentController(QObject):
         upscale_model_id: str = "",
         upscale_factor_text: str = "0",
     ) -> None:
+        if self._busy:
+            self._set_error("Inna operacja jest już wykonywana")
+            return
+        if self._preview_path:
+            self.discardPreview()
         if not self._can_start_operation():
             return
         if not prompt.strip():
@@ -354,53 +394,162 @@ class ImageAgentController(QObject):
         generated_path = staging / "generated.png"
         extension = self._format_extension(output_format)
         final_path = staging / f"generated{extension}"
+        model_ids = tuple(dict.fromkeys(
+            [interpreter_model_id, model_id]
+            + ([upscale_model_id] if upscale_factor > 0
+               and upscale_model_id != self.LOCAL_UPSCALE_MODEL else [])
+        ))
+        cancel_event = Event()
+        self._generation_cancel_event = cancel_event
+        self._generation_model_ids = model_ids
+        self._generation_active = True
+        self._cancel_requested = False
+        self._cancel_operation_finished = False
+        self._cancel_unload_finished = False
+        self._cancel_unload_error = ""
+        self.busyChanged.emit()
 
         def generate() -> ImageTaskResult:
-            result = self._application.generate_from_prompt(
-                prompt.strip(),
-                model_id=model_id,
-                interpreter_model_id=interpreter_model_id,
-                width=width,
-                height=height,
-                steps=steps,
-                cfg_scale=cfg_scale,
-                output_path=str(generated_path),
-                copy_explicit_output=False,
-            )
-            self._require_completed_result(result)
-            if upscale_factor > 0:
-                upscaled_path = staging / "generated-upscaled.png"
-                if upscale_model_id == self.LOCAL_UPSCALE_MODEL:
-                    preset = f"{upscale_factor:.15g}x"
-                    self._application.validate_processing(resize_preset=preset)
-                    result = self._application.process_file(
-                        str(generated_path),
-                        resize_preset=preset,
-                        output_path=str(upscaled_path),
-                    )
-                else:
-                    intent = ImageIntent.from_mapping({
-                        "operation": "upscale",
-                        "input_path": str(generated_path),
-                        "output_path": str(upscaled_path),
-                        "model_id": upscale_model_id,
-                        "upscale_factor": upscale_factor,
-                    })
-                    result = self._application.execute_intent(
-                        intent, copy_explicit_output=False
-                    )
+            try:
+                if cancel_event.is_set():
+                    raise RuntimeError("Generation cancelled")
+                result = self._application.generate_from_prompt(
+                    prompt.strip(),
+                    model_id=model_id,
+                    interpreter_model_id=interpreter_model_id,
+                    width=width,
+                    height=height,
+                    steps=steps,
+                    cfg_scale=cfg_scale,
+                    output_path=str(generated_path),
+                    copy_explicit_output=False,
+                )
                 self._require_completed_result(result)
-            if output_format == "PNG":
+                if cancel_event.is_set():
+                    raise RuntimeError("Generation cancelled")
+                if upscale_factor > 0:
+                    upscaled_path = staging / "generated-upscaled.png"
+                    if upscale_model_id == self.LOCAL_UPSCALE_MODEL:
+                        preset = f"{upscale_factor:.15g}x"
+                        self._application.validate_processing(resize_preset=preset)
+                        result = self._application.process_file(
+                            str(generated_path),
+                            resize_preset=preset,
+                            output_path=str(upscaled_path),
+                        )
+                    else:
+                        intent = ImageIntent.from_mapping({
+                            "operation": "upscale",
+                            "input_path": str(generated_path),
+                            "output_path": str(upscaled_path),
+                            "model_id": upscale_model_id,
+                            "upscale_factor": upscale_factor,
+                        })
+                        result = self._application.execute_intent(
+                            intent, copy_explicit_output=False
+                        )
+                    self._require_completed_result(result)
+                    if cancel_event.is_set():
+                        raise RuntimeError("Generation cancelled")
+                if output_format != "PNG":
+                    result = self._application.process_file(
+                        result.output_path,
+                        output_format=output_format,
+                        output_path=str(final_path),
+                    )
+                    self._require_completed_result(result)
+                    if cancel_event.is_set():
+                        raise RuntimeError("Generation cancelled")
                 return result
-            converted = self._application.process_file(
-                result.output_path,
-                output_format=output_format,
-                output_path=str(final_path),
-            )
-            self._require_completed_result(converted)
-            return converted
+            finally:
+                if not cancel_event.is_set():
+                    self._application.unload_models(model_ids)
 
         self._start_preview_task(generate, "Generowanie obrazu")
+
+    @Slot()
+    def cancelGeneration(self) -> None:
+        if not self._busy or not self._generation_active or self._cancel_requested:
+            return
+        if not self._generation_model_ids:
+            self._set_error("Brak listy modeli do wyładowania")
+            return
+        self._cancel_requested = True
+        if self._generation_cancel_event is not None:
+            self._generation_cancel_event.set()
+        self._cancel_operation_finished = False
+        self._cancel_unload_finished = False
+        self._cancel_unload_error = ""
+        self._cancel_followup_unload_started = False
+        self.busyChanged.emit()
+        self._set_error("")
+        self._set_status("Wyładowywanie modeli — bieżący krok może się dokończyć")
+
+        worker = _Worker(
+            lambda: self._application.unload_models(self._generation_model_ids)
+        )
+        worker.signals.succeeded.connect(self._handle_cancel_unload_success)
+        worker.signals.failed.connect(self._handle_cancel_unload_failure)
+        self._cancel_worker = worker
+        self._pool.start(worker)
+
+    @Slot(object, float, object)
+    def _handle_cancel_unload_success(
+        self, _result: Any, _elapsed: float, _warnings: list[str]
+    ) -> None:
+        self._cancel_unload_finished = True
+        self._cancel_worker = None
+        if self._cancel_followup_unload_started:
+            self._cancel_unload_error = ""
+        self._finish_cancel_if_ready()
+
+    @Slot(str)
+    def _handle_cancel_unload_failure(self, details: str) -> None:
+        self._cancel_unload_finished = True
+        self._cancel_unload_error = details
+        self._cancel_worker = None
+        self._finish_cancel_if_ready()
+
+    def _finish_cancel_if_ready(self) -> None:
+        if not self._cancel_operation_finished or not self._cancel_unload_finished:
+            return
+        if not self._cancel_followup_unload_started:
+            self._cancel_followup_unload_started = True
+            self._cancel_unload_finished = False
+            self._set_status("Końcowe wyładowywanie modeli")
+            worker = _Worker(
+                lambda: self._application.unload_models(self._generation_model_ids)
+            )
+            worker.signals.succeeded.connect(self._handle_cancel_unload_success)
+            worker.signals.failed.connect(self._handle_cancel_unload_failure)
+            self._cancel_worker = worker
+            self._pool.start(worker)
+            return
+        self._success_handler = None
+        self._worker = None
+        self._cancel_worker = None
+        self._cleanup_staging()
+        self._preview_path = ""
+        self._preview_url = ""
+        self._saved_path = ""
+        self._clear_metadata()
+        self._generation_active = False
+        self._cancel_requested = False
+        self._generation_cancel_event = None
+        self._generation_model_ids = ()
+        self._cancel_operation_finished = False
+        self._cancel_unload_finished = False
+        self._cancel_followup_unload_started = False
+        self.previewChanged.emit()
+        self.savedPathChanged.emit()
+        if self._cancel_unload_error:
+            self._set_error(self._cancel_unload_error)
+            self._set_status("Nie udało się wyładować modeli")
+            self.operationFailed.emit()
+        else:
+            self._set_error("")
+            self._set_status("Generowanie anulowane")
+        self._set_busy(False)
 
     @Slot(str, str, float)
     def startUpscale(self, source_path: str, model_id: str, factor: float) -> None:
@@ -591,6 +740,12 @@ class ImageAgentController(QObject):
     def _handle_success(
         self, result: Any, elapsed: float, warning_list: list[str]
     ) -> None:
+        if self._cancel_requested:
+            self._success_handler = None
+            self._worker = None
+            self._cancel_operation_finished = True
+            self._finish_cancel_if_ready()
+            return
         handler = self._success_handler
         self._success_handler = None
         try:
@@ -601,15 +756,29 @@ class ImageAgentController(QObject):
             return
         self._worker = None
         self._preserve_preview_on_failure = False
+        if self._generation_active:
+            self._generation_active = False
+            self._generation_cancel_event = None
+            self._generation_model_ids = ()
         self._set_busy(False)
 
     @Slot(str)
     def _handle_failure(self, details: str) -> None:
+        if self._cancel_requested:
+            self._success_handler = None
+            self._worker = None
+            self._cancel_operation_finished = True
+            self._finish_cancel_if_ready()
+            return
         self._success_handler = None
         self._worker = None
         if not self._preserve_preview_on_failure:
             self._cleanup_staging()
         self._preserve_preview_on_failure = False
+        if self._generation_active:
+            self._generation_active = False
+            self._generation_cancel_event = None
+            self._generation_model_ids = ()
         self._set_error(details)
         self._set_status("Błąd operacji")
         self._set_busy(False)

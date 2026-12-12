@@ -76,6 +76,13 @@ class ImageApplication:
         self._images = image_processor or ImageProcessor()
         self._inspector = inspector or ImageInspector()
 
+    def unload_models(self, model_ids: tuple[str, ...] | list[str]) -> dict[str, Any]:
+        """Unload only the named Lemonade models used by one GUI operation."""
+        results = []
+        for model_id in dict.fromkeys(model_ids):
+            results.append(self._client.unload_model(model_id))
+        return {"status": "success", "models": results}
+
     def interpreter_models(self):
         """Return downloaded Lemonade models explicitly marked as chat-capable."""
         catalog = ModelCatalog.from_api_payload(self._client.get_models())

@@ -303,6 +303,9 @@ def test_upscale_and_convert_tabs_load_their_own_source_dialog():
 
 
 class QmlFakeApplication:
+    def unload_models(self, model_ids):
+        return {"status": "success", "models": list(model_ids)}
+
     def generation_models(self):
         return (ModelInfo("SD-Turbo", labels=("image",), downloaded=True),)
 
@@ -335,6 +338,23 @@ class QmlFakeApplication:
                 "file_size_bytes": output.stat().st_size,
             },
         )
+
+
+def test_generation_panel_exposes_cancel_button_and_allows_regeneration_with_preview():
+    panel_qml = (QML_DIR / "GenerationPanel.qml").read_text(encoding="utf-8")
+    assert 'objectName: "cancelGenerationButton"' in panel_qml
+    assert "root.backend.cancelGeneration()" in panel_qml
+    assert "&& !root.backend.previewPath" not in panel_qml
+
+
+def test_preview_save_dialog_defaults_to_pictures_folder(tmp_path):
+    backend = ImageAgentController(QmlFakeApplication(), staging_root=tmp_path)
+    _app, _engine, window = _load_main_window(backend)
+    dialog = window.findChild(QObject, "previewSaveFileDialog")
+    assert dialog is not None
+    current_folder = dialog.property("currentFolder")
+    assert isinstance(current_folder, QUrl)
+    assert current_folder == QUrl(backend.picturesFolderUrl)
 
 
 def test_qml_generate_button_calls_backend_and_shows_preview(tmp_path):

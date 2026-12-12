@@ -48,6 +48,26 @@ def test_get_models_uses_live_catalog_endpoint():
     assert (connect_timeout, read_timeout) == (3.0, 90.0)
 
 
+def test_unload_model_posts_named_model_to_lemonade_unload_endpoint():
+    transport = FakeTransport(body={"status": "success", "model_name": "SD-Turbo"})
+
+    result = make_client(transport).unload_model("SD-Turbo")
+
+    assert result["status"] == "success"
+    method, url, payload, *_ = transport.calls[0]
+    assert (method, url, payload) == (
+        "POST", "http://127.0.0.1:13305/v1/unload", {"model_name": "SD-Turbo"}
+    )
+
+
+def test_unload_model_treats_already_unloaded_model_as_successful_noop():
+    transport = FakeTransport(status=404, body={"error": "model is not loaded"})
+
+    result = make_client(transport).unload_model("SD-Turbo")
+
+    assert result == {"status": "not_loaded", "model_name": "SD-Turbo"}
+
+
 def test_chat_completion_posts_non_streaming_openai_messages():
     transport = FakeTransport(body={"choices": [{"message": {"content": "{}"}}]})
     messages = [{"role": "user", "content": "Zmień zdjęcie na kwadrat"}]

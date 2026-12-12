@@ -219,7 +219,6 @@ ScrollView {
             Layout.fillWidth: true
             text: root.english ? "Generate image" : "Generuj obraz"
             enabled: root.backend && !root.backend.busy
-                && !root.backend.previewPath
                 && imageModel.currentIndex >= 0
                 && interpreterModel.currentIndex >= 0
             onClicked: {
@@ -251,6 +250,14 @@ ScrollView {
                             : scaleSelector.currentText)
                 )
             }
+        }
+        Button {
+            objectName: "cancelGenerationButton"
+            Layout.fillWidth: true
+            visible: root.backend && root.backend.generationActive && root.backend.busy
+            enabled: visible && !root.backend.cancelRequested
+            text: root.english ? "Cancel generation" : "Anuluj generowanie"
+            onClicked: root.backend.cancelGeneration()
         }
     }
 }

@@ -51,6 +51,10 @@ ColumnLayout {
             ? root.backend.outputFormatFilters
             : ["PNG (*.png)"]
         defaultSuffix: root.backend ? root.backend.resultExtension : "png"
+        Component.onCompleted: {
+            if (root.backend && root.backend.picturesFolderUrl)
+                currentFolder = root.backend.picturesFolderUrl
+        }
     }
 
     Connections {
@@ -172,6 +176,8 @@ ColumnLayout {
                     var formatIndex = root.backend.outputFormats.indexOf(root.backend.resultFormat)
                     if (formatIndex >= 0)
                         saveDialog.selectedNameFilter.index = formatIndex
+                    if (!saveDialog.currentFolder.toString().length)
+                        saveDialog.currentFolder = root.backend.picturesFolderUrl
                     saveDialog.selectedFile = root.backend.suggestedSaveFile(
                         saveDialog.currentFolder.toString()
                     )

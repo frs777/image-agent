@@ -105,6 +105,16 @@ class LemonadeClient:
     def get_models(self) -> dict[str, Any]:
         return self._request("GET", "/v1/models")
 
+    def unload_model(self, model_name: str) -> dict[str, Any]:
+        """Unload one named model from Lemonade memory without deleting its files."""
+        _require_non_empty_string(model_name, "model_name")
+        try:
+            return self._request("POST", "/v1/unload", {"model_name": model_name})
+        except LemonadeAPIError as error:
+            if error.status_code == 404:
+                return {"status": "not_loaded", "model_name": model_name}
+            raise
+
     def chat_completion(
         self,
         model: str,

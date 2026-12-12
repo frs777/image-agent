@@ -1,5 +1,6 @@
 import time
 from pathlib import Path
+from threading import Event
 
 import pytest
 from PIL import Image
@@ -22,11 +23,16 @@ class FakeApplication:
         self.run_calls = []
         self.intent_calls = []
         self.process_calls = []
+        self.unload_calls = []
         self._models = (
             ModelInfo("SD-Turbo", labels=("image",), downloaded=True),
             ModelInfo("Qwen3-4B", labels=("chat",), downloaded=True),
             ModelInfo("Upscale-2x", labels=("upscaling",), downloaded=True),
         )
+
+    def unload_models(self, model_ids):
+        self.unload_calls.append(tuple(model_ids))
+        return {"status": "success"}
 
     def generation_models(self):
         return (self._models[0],)
@@ -146,6 +152,152 @@ def test_generation_runs_in_controller_and_stays_in_preview_until_saved(tmp_path
     assert Path(controller.previewPath).is_file()
     assert controller.savedPath == ""
     assert controller.resultFormat == "PNG"
+
+
+def test_cancel_generation_unloads_active_models_and_discards_partial_output(tmp_path, qt_app):
+    class BlockingApplication(FakeApplication):
+        def __init__(self):
+            super().__init__()
+            self.started = Event()
+            self.unloaded = Event()
+
+        def generate_from_prompt(self, prompt, **kwargs):
+            self.started.set()
+            if not self.unloaded.wait(5):
+                raise TimeoutError("unload was not requested")
+            raise RuntimeError("generation stopped after model unload")
+
+        def unload_models(self, model_ids):
+            self.unload_calls.append(tuple(model_ids))
+            self.unloaded.set()
+            return {"status": "success"}
+
+    app = BlockingApplication()
+    controller = ImageAgentController(app, staging_root=tmp_path)
+    controller.startGeneration(
+        "A lighthouse", "SD-Turbo", "Qwen3-4B", "", "", "", "", "PNG"
+    )
+    assert app.started.wait(2)
+
+    controller.cancelGeneration()
+
+    deadline = time.monotonic() + 5
+    while controller.busy and time.monotonic() < deadline:
+        QGuiApplication.processEvents()
+        time.sleep(0.01)
+
+    assert controller.busy is False
+    assert controller.status == "Generowanie anulowane"
+    assert controller.previewPath == ""
+    assert app.unload_calls == [
+        ("Qwen3-4B", "SD-Turbo"),
+        ("Qwen3-4B", "SD-Turbo"),
+    ]
+
+
+def test_cancel_rechecks_unload_after_generation_finishes_to_cover_load_race(tmp_path, qt_app):
+    class LoadRaceApplication(FakeApplication):
+        def __init__(self):
+            super().__init__()
+            self.started = Event()
+            self.continue_generation = Event()
+            self.model_loaded = False
+
+        def generate_from_prompt(self, prompt, **kwargs):
+            self.started.set()
+            if not self.continue_generation.wait(5):
+                raise TimeoutError("generation was not released")
+            self.model_loaded = True
+            output = Path(kwargs["output_path"])
+            Image.new("RGB", (16, 12), (1, 2, 3)).save(output)
+            return ImageTaskResult(
+                operation="generate",
+                status="completed",
+                adapter_id="lemonade.generate",
+                model_id="SD-Turbo",
+                output_path=str(output),
+                details={
+                    "width": 16,
+                    "height": 12,
+                    "format": "PNG",
+                    "file_size_bytes": output.stat().st_size,
+                },
+            )
+
+        def unload_models(self, model_ids):
+            self.unload_calls.append(tuple(model_ids))
+            self.continue_generation.set()
+            if self.model_loaded:
+                self.model_loaded = False
+            return {"status": "success"}
+
+    app = LoadRaceApplication()
+    controller = ImageAgentController(app, staging_root=tmp_path)
+    controller.startGeneration(
+        "A lighthouse", "SD-Turbo", "Qwen3-4B", "", "", "", "", "PNG"
+    )
+    assert app.started.wait(2)
+
+    controller.cancelGeneration()
+
+    deadline = time.monotonic() + 5
+    while controller.busy and time.monotonic() < deadline:
+        QGuiApplication.processEvents()
+        time.sleep(0.01)
+
+    assert controller.busy is False
+    assert controller.previewPath == ""
+    assert app.model_loaded is False
+    assert len(app.unload_calls) == 2
+
+
+def test_suggested_save_file_defaults_to_pictures_folder(qt_app):
+    controller = ImageAgentController(FakeApplication())
+    pictures_folder = QUrl(controller.picturesFolderUrl).toLocalFile()
+
+    suggested = Path(QUrl(controller.suggestedSaveFile("")).toLocalFile())
+
+    assert suggested.parent == Path(pictures_folder)
+    assert suggested.name == "image.png"
+
+
+def test_generation_unloads_only_models_used_by_pipeline_after_completion(tmp_path, qt_app):
+    app = FakeApplication()
+    controller = ImageAgentController(app, staging_root=tmp_path)
+    completed = QSignalSpy(controller.previewReady)
+
+    controller.startGeneration(
+        "A lighthouse", "SD-Turbo", "Qwen3-4B", "", "", "", "", "PNG",
+        "Upscale-2x", "2",
+    )
+    _wait(completed)
+
+    assert app.unload_calls == [("Qwen3-4B", "SD-Turbo", "Upscale-2x")]
+    assert Path(controller.previewPath).is_file()
+
+
+def test_generation_replaces_existing_preview_when_generate_is_pressed(tmp_path, qt_app):
+    app = FakeApplication()
+    controller = ImageAgentController(app, staging_root=tmp_path)
+    completed = QSignalSpy(controller.previewReady)
+    source = tmp_path / "source.png"
+    Image.new("RGB", (8, 6), (0, 0, 0)).save(source)
+
+    controller.startConvert(str(source), "PNG")
+    _wait(completed)
+    old_preview = Path(controller.previewPath)
+    assert old_preview.is_file()
+
+    completed = QSignalSpy(controller.previewReady)
+    controller.startGeneration(
+        "New image", "SD-Turbo", "Qwen3-4B", "", "", "", "", "PNG"
+    )
+    _wait(completed)
+
+    assert Path(controller.previewPath).is_file()
+    assert Path(controller.previewPath) != old_preview
+    assert not old_preview.exists()
+    assert app.unload_calls[-1] == ("Qwen3-4B", "SD-Turbo")
 
 
 def test_convert_uses_structured_intent_and_save_never_overwrites(tmp_path, qt_app):
