@@ -17,4 +17,4 @@
 
 ### Notes
 - Lemonade's unload endpoint does not guarantee immediate interruption of an inference request already in progress. Cancellation requests model unloading; the active request may finish before the model is unloaded.
-- The release artifacts are prepared locally. This changelog does not imply publication to GitHub Releases or a package repository.
+- The application and delegator artifacts are published with GitHub Release v0.3.5. The Arch package is available in the local moje-repo repository.
