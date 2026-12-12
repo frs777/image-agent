@@ -4,6 +4,52 @@
 
 A local, model-agnostic image agent with a basic CLI. The interpreter uses a local LLM configured in Lemonade; execution models are discovered dynamically through `GET /v1/models`. Runtime models are not included in this repository.
 
+## Version 0.3.0 — desktop GUI and distribution
+
+Version `0.3.0` adds a Qt Quick/QML desktop application alongside the existing CLI and prepares a `pipx` wheel distribution. The CLI remains independent of Qt; PySide6 is provided through the optional `gui` extra.
+
+### Desktop interface
+
+Launch the GUI with:
+
+```bash
+image-agent-gui
+```
+
+The GUI provides three workflows:
+
+- **Generate** — enter a prompt, select an image-generation model and, independently, an interpreter LLM, configure model parameters, and choose the output format.
+- **Upscale** — select a source image, an upscaling model (including local Real-ESRGAN v3), and a supported scale factor.
+- **Convert** — select a source image and its target format.
+
+Operations run outside the GUI's main thread. When an operation completes, its result is placed in a temporary preview area. The user can inspect the image and its metadata before choosing where to save it. Existing files are not overwritten without explicit confirmation. The GUI displays operation status, warnings, and error details. Polish and English, as well as light and dark themes, are supported.
+
+### Install the GUI with pipx
+
+Install the wheel with the optional `gui` extra (example for a locally built artifact):
+
+```bash
+pipx install './dist/local_image_agent-0.3.0-py3-none-any.whl[gui]'
+```
+
+After installation or upgrade, create a desktop menu entry, icon, and desktop shortcut for the current user with:
+
+```bash
+image-agent-desktop-install
+```
+
+Desktop integration writes to the user's XDG directories (application menu, Hicolor icon theme, and Desktop directory). It does not require `sudo`; the shortcut points directly to the GUI executable in the pipx environment. If `~/.local/bin` is not on `PATH`, run the integration command using its full path: `~/.local/bin/image-agent-desktop-install`.
+
+### Command-line entry points
+
+| Command | Purpose |
+|---|---|
+| `image-agent` | CLI and interactive wizard |
+| `image-agent-gui` | Qt Quick/QML desktop application |
+| `image-agent-desktop-install` | user-local menu entry, icon, and desktop shortcut |
+
+See [Linux installation details](docs/installation-linux.md) and the [QML interface specification](docs/specs/2026-12-08-qml-interface-design.md).
+
 ## Installation — Linux
 
 The project currently supports Linux and requires Python 3.14.x. The basic CLI only needs Pillow. Lemonade Server and downloaded models are a separate runtime; Image Agent does not install or start them.
@@ -48,7 +94,7 @@ python -m pip install -e '.[test,realesrgan]'
 
 `realesrgan` is optional and includes PyTorch, NumPy, and headless OpenCV. It is not required for Lemonade generation or local Pillow operations (resize, convert, palette, compress, inspect). The extra constrains the PyTorch version range, but does not select a CPU/GPU build, install drivers, or configure an accelerator. On Linux, the default PyPI PyTorch wheel may include a large CUDA stack; on a CPU-only machine, install the CPU build from the official PyTorch index first (command above), then install the extra. In a GPU environment, select and install a PyTorch build compatible with the accelerator before installing the extra. On Arch Linux, the system package `python-opencv` may provide the `cv2` module; in an isolated venv, use the pip extra.
 
-The `0.2.0` release wheel bundles both Real-ESRGAN checkpoints under `share/image-agent/models/realesrgan/`; the backend discovers them automatically. A source installation requires the weight files under `models/realesrgan/`. Lemonade runtime models are not included. Missing optional Real-ESRGAN packages do not prevent the basic CLI from starting; a local upscale attempt without them returns a clear dependency error.
+The `0.2.0` release wheel bundles both Real-ESRGAN checkpoints under `share/image-agent/models/realesrgan/`; the backend discovers them automatically. A source installation requires the weight files under `models/realesrgan/`. Lemonade runtime models are not included. Missing optional Real-ESRGAN packages do not prevent the basic CLI from starting; a local upscale attempt without them returns a clear dependency error. The `0.3.0` wheel provides the desktop GUI through the optional `gui` extra; the GUI is not a mandatory dependency of the CLI.
 
 ## Supported operations
 

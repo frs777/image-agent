@@ -2,6 +2,52 @@
 
 Lokalny, model-agnostic agent graficzny z podstawowym interfejsem CLI. Interpreter używa skonfigurowanego lokalnego LLM (domyślnie Qwen w bieżącym środowisku testowym; Qwen nie jest wymagany ani dystrybuowany), a modele wykonawcze są wykrywane dynamicznie z Lemonade Server przez `GET /v1/models`. Zakres akceptacji: `docs/acceptance-scope-linux.md`; kwalifikacja modeli: `docs/model-qualification-linux.md`.
 
+## Wydanie 0.3.0 — CLI, GUI i dystrybucja
+
+Wersja `0.3.0` rozszerza dotychczasowe CLI o osobną aplikację desktopową Qt Quick/QML i przygotowuje dystrybucję jako wheel dla `pipx`. CLI pozostaje niezależne od Qt — PySide6 jest opcjonalnym extra `gui`.
+
+### Interfejs desktopowy
+
+Uruchomienie GUI:
+
+```bash
+image-agent-gui
+```
+
+GUI udostępnia trzy tryby pracy:
+
+- **Generowanie** — prompt, dynamiczny wybór modelu obrazowego i osobny wybór LLM interpretera, parametry modelu oraz format wyniku.
+- **Skalowanie** — wybór obrazu źródłowego, modelu upscale (w tym lokalnego Real-ESRGAN v3) i obsługiwanej skali.
+- **Konwersja** — wybór pliku źródłowego i formatu docelowego.
+
+Operacje wykonują się poza głównym wątkiem GUI. Po wykonaniu wynik trafia do tymczasowego obszaru podglądu; użytkownik może sprawdzić obraz i metadane, a następnie wskazać lokalizację zapisu. Zapis nie nadpisuje istniejących plików bez jawnego potwierdzenia. GUI pokazuje status, ostrzeżenia i szczegóły błędów. Interfejs obsługuje polski i angielski oraz tryb jasny/ciemny.
+
+### Instalacja GUI przez pipx
+
+Wheel z GUI instaluje się z opcjonalnym extra `gui` (przykład dla lokalnie zbudowanego artefaktu):
+
+```bash
+pipx install './dist/local_image_agent-0.3.0-py3-none-any.whl[gui]'
+```
+
+Po instalacji lub aktualizacji można utworzyć wpis menu, ikonę i skrót pulpitu dla bieżącego użytkownika:
+
+```bash
+image-agent-desktop-install
+```
+
+Integracja pulpitu zapisuje pliki w katalogach użytkownika XDG (menu, ikona Hicolor i katalog Desktop). Nie wymaga `sudo`; skrót wskazuje bezpośrednio na GUI w środowisku pipx. Jeżeli `~/.local/bin` nie jest w `PATH`, uruchom polecenie instalatora integracji pełną ścieżką `~/.local/bin/image-agent-desktop-install`.
+
+### Dodatkowe punkty wejścia
+
+| Polecenie | Funkcja |
+|---|---|
+| `image-agent` | CLI i interaktywny kreator |
+| `image-agent-gui` | aplikacja desktopowa Qt Quick/QML |
+| `image-agent-desktop-install` | user-local wpis menu, ikona i skrót pulpitu |
+
+Wymagania i szczegóły instalacji: [docs/installation-linux.md](docs/installation-linux.md). Projekt GUI: [specyfikacja QML](docs/specs/2026-12-08-qml-interface-design.md).
+
 ## Instalacja — Linux
 
 Projekt obsługuje obecnie Linux i wymaga Python 3.14.x. Podstawowy CLI potrzebuje tylko Pillow; Lemonade Server i pobrane modele są osobnym runtime i nie są instalowane ani uruchamiane przez Image Agent.
@@ -258,8 +304,8 @@ Dotychczasowy `UpscaleAdapter` Lemonade pozostaje dostępny dla operacji kierowa
 - **SVG:** wejście SVG nie jest obsługiwane przez bieżący pipeline Pillow/Real-ESRGAN. Przed użyciem należy zrasteryzować SVG do PNG.
 - **SDXL-Base-1.0:** model jest pobrany i rozpoznawany przez router, ale nie ma potwierdzonego live generowania w tym środowisku. SDXL-Turbo jest backendem regresyjnym, SD-Turbo modelem głównego testu.
 - **Interaktywny Real-ESRGAN CLI:** lokalne checkpointy 2×/3×/4× przechodzą testy inferencji, ale kreator TTY dla połączonego `-r -f` nie został zweryfikowany w środowisku bez dostępnego terminala graficznego.
-- **Instalacja:** czysty venv Python 3.14 z bazą, extras `test`, `lint`, `build` i opcjonalnym Real-ESRGAN został zweryfikowany na CPU (`torch 2.15.0+cpu`, NumPy 2.5.5, OpenCV 5.1.0, Pillow 13.0.0). Pełny zestaw testów: 334 passed, 14 opt-in live tests skipped; testy Real-ESRGAN/CLI: 37 passed. Bezpośrednia instalacja domyślnego wheel PyTorch z CUDA nie zmieściła się w 7,6-GB `/tmp`; dlatego dla CPU-only dokumentowana jest instalacja wariantu CPU przed extra. Pakiety zainstalowano wyłącznie w tymczasowym venv, nie w środowisku użytkownika.
-- **Dystrybucja:** hostowa instalacja/aktualizacja pluginu, publiczny release i publikacja nie zostały wykonane.
+- **Instalacja i pakietowanie 0.3.0:** wheel `local-image-agent` jest budowany dla Python 3.14 (`>=3.14,<3.15`); podstawowe CLI wymaga Pillow, a GUI i lokalny Real-ESRGAN są opcjonalnymi extras (`gui`, `realesrgan`). Wheel i pakiet Arch Linux zostały zbudowane i poddane testom lokalnym. Budowa artefaktów nie oznacza ich opublikowania w GitHub Releases ani repozytorium pakietów.
+- **Integracja pulpitu:** dostępny jest punkt wejścia `image-agent-desktop-install`, który tworzy wpis menu, ikonę SVG i skrót pulpitu w katalogach użytkownika; nie wymaga uprawnień administratora.
 
 ## CI Linux
 
