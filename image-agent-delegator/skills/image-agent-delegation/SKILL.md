@@ -47,7 +47,7 @@ The wrapper defaults to dry-run. It invokes the local CLI with an argument array
 PYTHONPATH=src python3 -m image_agent.delegator --request-id "THE_SAME_REQUEST_ID" --execute "USER_REQUEST"
 ```
 
-Only add `--execute` after the user explicitly approves the exact dry-run plan. The wrapper does not prompt for approval and cannot grant it. It supports the optional CLI parameters `--model`, `--llm`, `--width`, `--height`, `--steps`, `--cfg-scale`, `--seed`, `--output`, and `--lang`; pass model overrides only when the user explicitly selects them.
+Only add `--execute` after the user explicitly approves the exact dry-run plan. The wrapper does not prompt for approval and cannot grant it. It supports the optional CLI parameters `--model`, `--llm`, `--width`, `--height`, `--steps`, `--cfg-scale`, `--seed`, `--output`, `--temporary-output`, and `--lang`; pass model overrides only when the user explicitly selects them.
 
 The wrapper response contract is version 1:
 
@@ -65,8 +65,12 @@ Before trusting a response, verify protocol version 1, exact request-ID match, s
 - Every multi-step image workflow must keep intermediate files in a task-scoped temporary directory, never in the user's output directory.
 - If a tool requires filesystem paths, create uniquely named scratch files inside that task-scoped directory and record every exact path created by this request.
 - Clean up those recorded scratch files and the task-scoped directory in a `finally` path, on success, failure, timeout, cancellation, and retry prevention. Cleanup must not depend on the final processing step succeeding.
-- When invoking the delegator for an intermediate step, pass an explicit scratch path with `--output` and add `--temporary-output`. The latter disables the application's automatic copy into the user's output directory. The output path must be inside the current task-scoped directory under the system temporary directory.
-- Example for an intermediate generation or processing step:
+- When invoking the delegator for an intermediate step, always add `--temporary-output`. It disables copying into the user's output directory. With no `--output`, the CLI derives a non-overwriting filename inside `/tmp/image-agent-$REQUEST_ID/`; the request ID makes the path identical between dry-run and execution. If a specific scratch filename is needed, pass `--output` inside the current task-scoped directory under `/tmp`.
+- Example for an intermediate generation or processing step (automatic scratch path):
+  ```bash
+  PYTHONPATH=src python3 -m image_agent.delegator --request-id "$REQUEST_ID" --execute --temporary-output "USER_REQUEST"
+  ```
+- Example with an explicitly chosen scratch filename:
   ```bash
   PYTHONPATH=src python3 -m image_agent.delegator --request-id "$REQUEST_ID" --execute --output "$TASK_TMP/intermediate-01.png" --temporary-output "USER_REQUEST"
   ```

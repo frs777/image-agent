@@ -40,7 +40,9 @@ After reviewing the returned plan and receiving explicit user approval, execute 
 PYTHONPATH=src python3 -m image_agent.delegator --request-id "THE_SAME_REQUEST_ID" --execute "Zmień rozmiar /home/frs/Obrazy/przyklad.png na 512x512"
 ```
 
-The wrapper invokes the CLI without a shell, validates the JSON response and exit code, and returns `protocol_version`, `request_id`, `status`, `exit_code`, `result`, and `error`. It never retries automatically. Exit codes: 0 = dry-run/completed, 3 = model selection required, 2 = CLI error, 70 = wrapper/protocol error. The optional CLI parameters are `--model`, `--llm`, `--width`, `--height`, `--steps`, `--cfg-scale`, `--seed`, `--output`, and `--lang`.
+The wrapper invokes the CLI without a shell, validates the JSON response and exit code, and returns `protocol_version`, `request_id`, `status`, `exit_code`, `result`, and `error`. It never retries automatically. Exit codes: 0 = dry-run/completed, 3 = model selection required, 2 = CLI error, 70 = wrapper/protocol error. The optional CLI parameters are `--model`, `--llm`, `--width`, `--height`, `--steps`, `--cfg-scale`, `--seed`, `--output`, `--temporary-output`, and `--lang`.
+
+For intermediate files, pass `--temporary-output`. Without an explicit `--output`, the CLI derives a request-scoped directory at `/tmp/image-agent-$REQUEST_ID/`; the request ID keeps the dry-run and execution paths consistent. Temporary mode disables the automatic secondary copy to the configured output directory. If a specific scratch filename is needed, its path must remain inside that task directory. The delegator skill requires the caller to clean up its recorded temporary files and directory in a `finally` path.
 
 If an explicit output path is outside the configured output directory, the CLI preserves the primary file and creates a second non-overwriting copy in the configured output directory. Name collisions receive the next numeric suffix (`-2`, `-3`, ...). If the primary output is already inside that directory, no second copy is created. The secondary path is returned in `result.details.additional_output_path`; the plugin must not copy the file again.
 

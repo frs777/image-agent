@@ -188,6 +188,36 @@ def test_cli_forwards_generation_options_to_application(monkeypatch, capsys, tmp
     ]
 
 
+def test_cli_temporary_output_without_explicit_path_uses_request_scoped_tmp_dir(
+    monkeypatch, capsys
+):
+    result = ImageTaskResult(
+        operation="generate",
+        status="dry_run",
+        adapter_id="lemonade.generate",
+        model_id="SD-Turbo",
+        output_path="/tmp/image-agent-task-123/generated.png",
+        details={},
+    )
+
+    class TemporaryApplication(FakeApplication):
+        def run(self, request, dry_run=False, *, overrides=None, copy_explicit_output=True, temporary_output_dir=None):
+            self.calls.append((request, dry_run, overrides, copy_explicit_output, temporary_output_dir))
+            return self.result
+
+    app = TemporaryApplication(result=result)
+    monkeypatch.setattr("image_agent.cli.ImageApplication", lambda: app)
+
+    code = main([
+        "Wygeneruj ptaka", "--temporary-output", "--request-id", "task-123", "--json", "--dry-run"
+    ])
+
+    assert code == 0
+    assert app.calls == [(
+        "Wygeneruj ptaka", True, None, False, "/tmp/image-agent-task-123"
+    )]
+
+
 def test_cli_requires_width_and_height_together(capsys):
     with pytest.raises(SystemExit) as caught:
         main(["Wygeneruj obraz", "--width", "512"])

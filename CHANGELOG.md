@@ -1,0 +1,20 @@
+# Changelog
+
+## [0.3.5] - 2026-12-12
+
+### Added
+- Task-scoped temporary output for delegated operations. Intermediate generation and local image-processing results are written under `/tmp/image-agent-<request-id>/` when `--temporary-output` is used.
+- GUI cancellation control for active generation, with unloading of the models used by the current pipeline.
+
+### Changed
+- The temporary-output mode now derives its task directory from the request ID when no explicit output path is supplied.
+- Temporary mode overrides output paths returned by the language interpreter and disables automatic copying to the configured user output directory.
+- The Image Agent application version is `0.3.5`; the separately versioned Image Agent Delegator plugin package is `1.0.2`.
+
+### Fixed
+- Prevented delegated intermediate image files from being routed to the configured persistent output directory when temporary mode is enabled.
+- Updated the delegator package source and installer metadata for the 0.3.5 release.
+
+### Notes
+- Lemonade's unload endpoint does not guarantee immediate interruption of an inference request already in progress. Cancellation requests model unloading; the active request may finish before the model is unloaded.
+- The release artifacts are prepared locally. This changelog does not imply publication to GitHub Releases or a package repository.

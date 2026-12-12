@@ -233,6 +233,7 @@ class ImageApplication:
         overrides: Mapping[str, Any] | None = None,
         interpreter_model_id: str | None = None,
         copy_explicit_output: bool = True,
+        temporary_output_dir: str | None = None,
     ) -> ImageTaskResult:
         catalog = ModelCatalog.from_api_payload(self._client.get_models())
         if interpreter_model_id is not None:
@@ -279,6 +280,7 @@ class ImageApplication:
             dry_run=dry_run,
             copy_explicit_output=copy_explicit_output,
             catalog=catalog,
+            temporary_output_dir=temporary_output_dir,
         )
 
     def generate_from_prompt(
@@ -356,14 +358,19 @@ class ImageApplication:
         dry_run: bool = False,
         copy_explicit_output: bool = True,
         catalog: ModelCatalog | None = None,
+        temporary_output_dir: str | None = None,
     ) -> ImageTaskResult:
         """Execute a validated structured intent without invoking the language interpreter."""
         if not isinstance(intent, ImageIntent):
             raise TypeError("intent must be an ImageIntent")
         catalog = catalog or ModelCatalog.from_api_payload(self._client.get_models())
+        if temporary_output_dir is not None and intent.output_path is not None:
+            intent = replace(intent, output_path=None)
         explicit_output_path = intent.output_path is not None
         if intent.output_path is None:
-            default_path = _default_output_path(intent, self._config.output_dir)
+            default_path = _default_output_path(
+                intent, temporary_output_dir or self._config.output_dir
+            )
             if default_path is not None:
                 intent = ImageIntent.from_mapping({
                     **_intent_to_dict(intent),

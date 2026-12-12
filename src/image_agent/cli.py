@@ -3,7 +3,6 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import tempfile
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -341,19 +340,23 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("Denoise strength must be between 0 and 1")
     if args.denoise_strength is not None and args.resize_preset is None:
         parser.error("--denoise-strength requires -r/--resize")
+    temporary_output_dir = None
     if args.temporary_output:
-        if args.output is None:
-            parser.error("--temporary-output requires --output inside the system temporary directory")
         if args.text is None and args.request_option is None:
             parser.error("--temporary-output requires an explicit image request")
         if args.resize_preset is not None or args.output_format is not None:
             parser.error("--temporary-output cannot be combined with -r/--resize or -f/--format; combined workflows manage their own temporary files")
-        temporary_root = Path(tempfile.gettempdir()).resolve()
-        temporary_output_path = Path(args.output).expanduser().resolve()
-        try:
-            temporary_output_path.relative_to(temporary_root)
-        except ValueError:
-            parser.error("--temporary-output path must be inside the system temporary directory")
+        temporary_root = Path("/", "tmp").resolve()
+        if args.output is None:
+            if args.request_id is None:
+                parser.error("--temporary-output without --output requires --request-id so dry-run and execution use the same task directory")
+            temporary_output_dir = str(temporary_root / f"image-agent-{args.request_id}")
+        else:
+            temporary_output_path = Path(args.output).expanduser().resolve()
+            try:
+                temporary_output_path.relative_to(temporary_root)
+            except ValueError:
+                parser.error("--temporary-output path must be inside /tmp")
 
     request = args.request_option if args.request_option is not None else args.text
     overrides = {
@@ -515,6 +518,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             result = _run_application(
                 app, request, args.dry_run, overrides,
                 copy_explicit_output=not args.temporary_output,
+                temporary_output_dir=temporary_output_dir,
             )
             if (
                 result.status == "needs_selection"
@@ -525,9 +529,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                 if selected is not None:
                     overrides["model_id"] = selected
                     result = _run_application(
-                app, request, args.dry_run, overrides,
-                copy_explicit_output=not args.temporary_output,
-            )
+                        app,
+                        request,
+                        args.dry_run,
+                        overrides,
+                        copy_explicit_output=not args.temporary_output,
+                        temporary_output_dir=temporary_output_dir,
+                    )
         except Exception as exc:  # noqa: BLE001 - top-level task boundary serializes every failure.
             if args.json_output:
                 print(
@@ -552,12 +560,15 @@ def _run_application(
     overrides: dict | None,
     *,
     copy_explicit_output: bool = True,
+    temporary_output_dir: str | None = None,
 ):
     kwargs = {}
     if overrides:
         kwargs["overrides"] = overrides
     if not copy_explicit_output:
         kwargs["copy_explicit_output"] = False
+    if temporary_output_dir is not None:
+        kwargs["temporary_output_dir"] = temporary_output_dir
     return app.run(request, dry_run=dry_run, **kwargs)
 
 

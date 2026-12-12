@@ -4,6 +4,23 @@
 
 A local, model-agnostic image agent with a basic CLI. The interpreter uses a local LLM configured in Lemonade; execution models are discovered dynamically through `GET /v1/models`. Runtime models are not included in this repository.
 
+## Version 0.3.5 — workflow fixes and generation cancellation
+
+Version `0.3.5` improves temporary-file handling in delegated tasks and adds a cancellation control to the desktop generation workflow.
+
+- Delegated tasks can use `--temporary-output`. Without an explicit `--output`, intermediate files are routed to `/tmp/image-agent-<request-id>/` rather than the configured persistent output directory.
+- Temporary mode overrides an output path returned by the interpreter and disables automatic copying to the user's output directory.
+- The GUI can request cancellation of generation and unload the models used by the current pipeline. Lemonade may finish an in-flight inference request before unloading; this is not a guaranteed immediate interruption.
+- The Python wheel provides the GUI through the optional `gui` extra. The separately versioned delegator plugin package is `1.0.2`.
+
+Install the GUI from a locally built wheel:
+
+```bash
+pipx install './dist/local_image_agent-0.3.5-py3-none-any.whl[gui]'
+```
+
+See [CHANGELOG.md](CHANGELOG.md) for the release details.
+
 ## Version 0.3.0 — desktop GUI and distribution
 
 Version `0.3.0` adds a Qt Quick/QML desktop application alongside the existing CLI and prepares a `pipx` wheel distribution. The CLI remains independent of Qt; PySide6 is provided through the optional `gui` extra.
@@ -29,7 +46,7 @@ Operations run outside the GUI's main thread. When an operation completes, its r
 Install the wheel with the optional `gui` extra (example for a locally built artifact):
 
 ```bash
-pipx install './dist/local_image_agent-0.3.0-py3-none-any.whl[gui]'
+pipx install './dist/local_image_agent-0.3.5-py3-none-any.whl[gui]'
 ```
 
 After installation or upgrade, create a desktop menu entry, icon, and desktop shortcut for the current user with:

@@ -1,0 +1,19 @@
+include CHANGELOG.md
+include README.en.md
+include LICENSE
+recursive-include docs *.md
+recursive-include tests *.py *.png
+recursive-include models/realesrgan *.pth *.md
+
+exclude AGENTS.md
+exclude progress.md
+exclude todo.md
+exclude image4.svg
+prune .agents
+prune .opencode
+prune project-os
+prune image-agent-delegator
+prune .github
+prune docs/plans
+prune docs/reports
+prune docs/specs

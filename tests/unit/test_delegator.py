@@ -95,6 +95,34 @@ def test_delegator_normalizes_cli_error(capsys):
     assert payload["error"]["code"] == "VALUE_ERROR"
 
 
+def test_delegator_forwards_automatic_temporary_output_without_output_path(capsys):
+    calls = []
+
+    def runner(command, **kwargs):
+        calls.append(command)
+        return CompletedProcess(
+            command,
+            0,
+            stdout=json.dumps(result_payload("dry_run")),
+            stderr="",
+        )
+
+    exit_code = main(
+        [
+            "--request-id", "task-123",
+            "--temporary-output",
+            "Wygeneruj obraz",
+        ],
+        runner=runner,
+    )
+
+    assert exit_code == 0
+    assert "--temporary-output" in calls[0]
+    assert "--request-id" in calls[0]
+    assert "--output" not in calls[0]
+    assert "--dry-run" in calls[0]
+
+
 def test_delegator_reports_protocol_mismatch_without_retrying(capsys):
     def runner(command, **kwargs):
         return CompletedProcess(

@@ -14,7 +14,7 @@ from .settings import ImageAgentSettings
 def main() -> int:
     application = QGuiApplication(sys.argv)
     application.setApplicationName("Image Agent")
-    application.setApplicationVersion("0.3.0")
+    application.setApplicationVersion("0.3.5")
     settings = ImageAgentSettings(parent=application)
 
     project_icon = Path(__file__).resolve().parents[1] / "assets" / "image-agent.svg"

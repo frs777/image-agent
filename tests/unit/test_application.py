@@ -321,6 +321,103 @@ def test_generate_uses_default_output_directory_when_path_is_not_specified(tmp_p
     assert not output_dir.exists()
 
 
+def test_run_uses_task_temporary_directory_for_implicit_output(tmp_path):
+    from image_agent.config import AppConfig
+
+    temporary_dir = tmp_path / "image-agent-task-123"
+    output_dir = tmp_path / "lemonade"
+    intent = ImageIntent.from_mapping({"operation": "generate", "prompt": "blue bird"})
+    client = FakeClient([payload(model("SD-Turbo", ["image"]))])
+    interpreter = FakeInterpreter([intent])
+    app = ImageApplication(
+        client=client,
+        config=AppConfig(output_dir=str(output_dir)),
+        interpreter=interpreter,
+        generation_adapter=FakeAdapter(None),
+    )
+
+    result = app.run(
+        "Wygeneruj niebieskiego ptaka",
+        dry_run=True,
+        temporary_output_dir=str(temporary_dir),
+    )
+
+    assert result.output_path == str(temporary_dir / "generated.png")
+    assert not temporary_dir.exists()
+    assert not output_dir.exists()
+
+
+def test_temporary_output_mode_redirects_interpreter_output_path(tmp_path):
+    from image_agent.config import AppConfig
+
+    temporary_dir = tmp_path / "image-agent-task-123"
+    output_dir = tmp_path / "lemonade"
+    requested_path = output_dir / "out.png"
+    intent = ImageIntent.from_mapping({
+        "operation": "generate",
+        "prompt": "blue bird",
+        "output_path": str(requested_path),
+    })
+    client = FakeClient([payload(model("SD-Turbo", ["image"]))])
+    interpreter = FakeInterpreter([intent])
+    app = ImageApplication(
+        client=client,
+        config=AppConfig(output_dir=str(output_dir)),
+        interpreter=interpreter,
+        generation_adapter=FakeAdapter(None),
+    )
+
+    result = app.run(
+        f"Wygeneruj niebieskiego ptaka i zapisz {requested_path}",
+        dry_run=True,
+        temporary_output_dir=str(temporary_dir),
+    )
+
+    assert result.output_path == str(temporary_dir / "generated.png")
+    assert not output_dir.exists()
+
+
+@pytest.mark.parametrize(
+    ("operation", "parameters", "expected_name"),
+    [
+        ("resize", {"width": 13, "height": 7}, "source-resized-13x7.png"),
+        ("convert", {"format": "WEBP"}, "source-converted.webp"),
+        ("palette", {"colors": 4}, "source-4-colors.png"),
+    ],
+)
+def test_temporary_output_keeps_local_processing_artifacts_out_of_output_dir(
+    tmp_path, operation, parameters, expected_name
+):
+    from image_agent.config import AppConfig
+
+    source = tmp_path / "source.png"
+    Image.new("RGB", (8, 6), (10, 20, 30)).save(source)
+    output_dir = tmp_path / "lemonade"
+    temporary_dir = tmp_path / "image-agent-task-123"
+    requested_path = output_dir / "intermediate.png"
+    intent = ImageIntent.from_mapping({
+        "operation": operation,
+        "input_path": str(source),
+        "output_path": str(requested_path),
+        **parameters,
+    })
+    app = ImageApplication(
+        client=FakeClient([payload()]),
+        config=AppConfig(output_dir=str(output_dir)),
+        interpreter=FakeInterpreter([intent]),
+    )
+
+    result = app.run(
+        f"Wykonaj {operation} {source} i zapisz {requested_path}",
+        copy_explicit_output=False,
+        temporary_output_dir=str(temporary_dir),
+    )
+
+    assert result.output_path == str(temporary_dir / expected_name)
+    assert Path(result.output_path).is_file()
+    assert not output_dir.exists()
+
+
 def test_local_resize_uses_non_overwriting_default_output_path(tmp_path):
     from image_agent.config import AppConfig
 
