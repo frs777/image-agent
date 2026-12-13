@@ -31,8 +31,8 @@ def test_installer_is_valid_bash_and_exposes_usage():
 
 def test_installer_pins_the_published_wheel_and_verifies_its_digest():
     script = INSTALLER.read_text(encoding="utf-8")
-    assert "local_image_agent-0.3.5-py3-none-any.whl" in script
-    assert "releases/download/v0.3.5/" in script
+    assert "local_image_agent-0.3.6-py3-none-any.whl" in script
+    assert "releases/download/v0.3.6/" in script
     assert re.search(r'^WHEEL_SHA256="[0-9a-f]{64}"$', script, re.MULTILINE)
     assert "sha256sum" in script
 
@@ -110,10 +110,10 @@ exit 2
         check=False,
     )
     assert first.returncode == 0, first.stderr
-    release = home / ".local/share/image-agent/releases/0.3.5"
+    release = home / ".local/share/image-agent/releases/0.3.6"
     launcher = home / ".local/bin/image-agent"
     assert (release / "venv/bin/image-agent").is_file()
-    assert (release / "local_image_agent-0.3.5-py3-none-any.whl").is_file()
+    assert (release / "local_image_agent-0.3.6-py3-none-any.whl").is_file()
     assert launcher.is_file()
     assert "installed successfully" in first.stdout
 
@@ -203,5 +203,5 @@ exit 2
     )
     assert result.returncode == 1
     assert "SHA-256 mismatch" in result.stderr
-    assert not (home / ".local/share/image-agent/releases/0.3.5").exists()
+    assert not (home / ".local/share/image-agent/releases/0.3.6").exists()
     assert not (home / ".local/bin/image-agent").exists()

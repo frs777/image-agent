@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sys
+from importlib.metadata import version
 from pathlib import Path
 
 from PySide6.QtCore import QUrl
@@ -14,7 +15,8 @@ from .settings import ImageAgentSettings
 def main() -> int:
     application = QGuiApplication(sys.argv)
     application.setApplicationName("Image Agent")
-    application.setApplicationVersion("0.3.5")
+    app_version = version("local-image-agent")
+    application.setApplicationVersion(app_version)
     settings = ImageAgentSettings(parent=application)
 
     project_icon = Path(__file__).resolve().parents[1] / "assets" / "image-agent.svg"
@@ -24,6 +26,7 @@ def main() -> int:
     controller = ImageAgentController()
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty("backend", controller)
+    engine.rootContext().setContextProperty("appVersion", app_version)
     engine.rootContext().setContextProperty("appSettings", settings)
     engine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml" / "Main.qml")))
     if not engine.rootObjects():

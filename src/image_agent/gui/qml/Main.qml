@@ -10,7 +10,7 @@ ApplicationWindow {
     minimumWidth: 1120
     minimumHeight: 760
     visible: true
-    title: "Image Agent — 0.3.0"
+    title: "Image Agent — " + appVersion
 
     property bool english: false
     property string selectedOperation: "generate"
@@ -66,7 +66,7 @@ ApplicationWindow {
                     color: root.darkMode ? "#f0f3f8" : "#17212f"
                 }
                 Label {
-                    text: root.english ? "Desktop · 0.3.0" : "Desktop · 0.3.0"
+                    text: "Desktop · " + appVersion
                     font.pixelSize: 11
                     color: root.darkMode ? "#a4afbd" : "#687586"
                 }

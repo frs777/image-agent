@@ -4,7 +4,7 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-APP_VERSION = "0.3.5"
+APP_VERSION = "0.3.6"
 PLUGIN_VERSION = "1.0.2"
 
 
@@ -26,7 +26,13 @@ def test_release_versions_are_consistent_across_installable_surfaces():
         "file": "README.md",
         "content-type": "text/markdown",
     }
-    assert f'setApplicationVersion("{APP_VERSION}")' in gui
+    assert "setApplicationVersion(app_version)" in gui
+    assert 'version("local-image-agent")' in gui
+    assert 'setContextProperty("appVersion", app_version)' in gui
+    qml = (ROOT / "src/image_agent/gui/qml/Main.qml").read_text(encoding="utf-8")
+    assert 'title: "Image Agent — " + appVersion' in qml
+    assert 'text: "Desktop · " + appVersion' in qml
+    assert "0.3.0" not in qml
     assert f'VERSION="{APP_VERSION}"' in installer
     assert f'local_image_agent-{APP_VERSION}-py3-none-any.whl' in installer
     assert f'releases/download/v{APP_VERSION}/' in installer
@@ -37,7 +43,7 @@ def test_release_versions_are_consistent_across_installable_surfaces():
 
 def test_changelog_starts_with_the_prepared_release():
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    assert changelog.startswith("# Changelog\n\n## [0.3.5]")
+    assert changelog.startswith("# Changelog\n\n## [0.3.6]")
 
 
 def test_source_manifest_excludes_private_project_state_and_includes_release_notes():

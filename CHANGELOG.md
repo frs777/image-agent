@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.6] - 2026-12-13
+
+### Fixed
+- The desktop window title and header now display the installed application version from package metadata instead of a stale hard-coded `0.3.0`.
+
+### Changed
+- The desktop application version is now passed from Python to QML at startup, keeping the UI version synchronized with the installed distribution.
+
 ## [0.3.5] - 2026-12-12
 
 ### Added

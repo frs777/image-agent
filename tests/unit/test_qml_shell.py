@@ -29,9 +29,17 @@ def _load_main_window(backend=None, settings=None):
         engine.rootContext().setContextProperty("backend", backend)
     if settings is not None:
         engine.rootContext().setContextProperty("appSettings", settings)
+    engine.rootContext().setContextProperty("appVersion", "9.8.7-test")
     engine.load(QUrl.fromLocalFile(str(QML_DIR / "Main.qml")))
     assert engine.rootObjects(), "Main.qml should load into a QML root object"
     return app, engine, engine.rootObjects()[0]
+
+
+def test_window_title_and_header_use_runtime_application_version():
+    _app, engine, window = _load_main_window()
+    assert window.property("title") == "Image Agent — 9.8.7-test"
+    version_label = _qml_value(engine, window, "header.children[0].children[1].children[1].text")
+    assert version_label == "Desktop · 9.8.7-test"
 
 
 def test_operation_selector_is_in_the_top_header():

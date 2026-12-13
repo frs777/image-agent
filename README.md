@@ -2,9 +2,9 @@
 
 Lokalny, model-agnostic agent graficzny z podstawowym interfejsem CLI. Interpreter używa skonfigurowanego lokalnego LLM (domyślnie Qwen w bieżącym środowisku testowym; Qwen nie jest wymagany ani dystrybuowany), a modele wykonawcze są wykrywane dynamicznie z Lemonade Server przez `GET /v1/models`. Zakres akceptacji: `docs/acceptance-scope-linux.md`; kwalifikacja modeli: `docs/model-qualification-linux.md`.
 
-## Wydanie 0.3.5 — poprawki przepływu pracy i anulowanie generowania
+## Wydanie 0.3.6 — poprawki przepływu pracy i anulowanie generowania
 
-Wersja `0.3.5` porządkuje pliki pośrednie w zadaniach delegowanych i rozszerza obsługę generowania w GUI.
+Wersja `0.3.6` porządkuje pliki pośrednie w zadaniach delegowanych i rozszerza obsługę generowania w GUI.
 
 - Zadania delegowane mogą używać `--temporary-output`; bez jawnego `--output` pliki robocze trafiają do `/tmp/image-agent-<request-id>/`, a nie do katalogu wynikowego użytkownika.
 - W tym trybie ścieżka wyjściowa zwrócona przez interpreter jest zastępowana ścieżką zadania tymczasowego, a automatyczna kopia do katalogu wynikowego jest wyłączona.
@@ -14,7 +14,7 @@ Wersja `0.3.5` porządkuje pliki pośrednie w zadaniach delegowanych i rozszerza
 Instalacja GUI z lokalnie zbudowanego wheel:
 
 ```bash
-pipx install './dist/local_image_agent-0.3.5-py3-none-any.whl[gui]'
+pipx install './dist/local_image_agent-0.3.6-py3-none-any.whl[gui]'
 ```
 
 Szczegóły zmian: [CHANGELOG.md](CHANGELOG.md).
@@ -44,7 +44,7 @@ Operacje wykonują się poza głównym wątkiem GUI. Po wykonaniu wynik trafia d
 Wheel z GUI instaluje się z opcjonalnym extra `gui` (przykład dla lokalnie zbudowanego artefaktu):
 
 ```bash
-pipx install './dist/local_image_agent-0.3.5-py3-none-any.whl[gui]'
+pipx install './dist/local_image_agent-0.3.6-py3-none-any.whl[gui]'
 ```
 
 Po instalacji lub aktualizacji można utworzyć wpis menu, ikonę i skrót pulpitu dla bieżącego użytkownika:
