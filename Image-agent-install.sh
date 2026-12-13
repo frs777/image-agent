@@ -2,10 +2,10 @@
 # image-agent-installer-managed
 set -Eeuo pipefail
 
-VERSION="0.3.6"
-WHEEL_NAME="local_image_agent-0.3.6-py3-none-any.whl"
-WHEEL_URL="https://github.com/frs777/image-agent/releases/download/v0.3.6/${WHEEL_NAME}"
-WHEEL_SHA256="f37d888bcc9531b2eabaffa6fdfaa7bd350a106e79d5628907ed4fb82ab5c0cc"
+VERSION="0.3.7"
+WHEEL_NAME="local_image_agent-0.3.7-py3-none-any.whl"
+WHEEL_URL="https://github.com/frs777/image-agent/releases/download/v0.3.7/${WHEEL_NAME}"
+WHEEL_SHA256="951cc5b2edf24369e43ed1bd2791f81f378e0cebd1a30bec82f4c8671ff64e8f"
 
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 BASE_DIR="$DATA_HOME/image-agent"
@@ -30,7 +30,7 @@ Requirements:
   - Internet access to GitHub Releases and PyPI
 
 Installs only for the current user:
-  application: ~/.local/share/image-agent/releases/0.3.6
+  application: ~/.local/share/image-agent/releases/0.3.7
   command:     ~/.local/bin/image-agent
 
 The installer does not use sudo, install system packages, install Lemonade,

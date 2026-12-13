@@ -2,6 +2,22 @@
 
 Lokalny, model-agnostic agent graficzny z podstawowym interfejsem CLI. Interpreter używa skonfigurowanego lokalnego LLM (domyślnie Qwen w bieżącym środowisku testowym; Qwen nie jest wymagany ani dystrybuowany), a modele wykonawcze są wykrywane dynamicznie z Lemonade Server przez `GET /v1/models`. Zakres akceptacji: `docs/acceptance-scope-linux.md`; kwalifikacja modeli: `docs/model-qualification-linux.md`.
 
+## Wydanie 0.3.7 — natywne anulowanie generowania
+
+Wersja 0.3.7 naprawia anulowanie aktywnego generowania obrazów i dopracowuje obsługę GUI.
+
+- Dla backendu sd-cpp generowanie korzysta z natywnego API zadań Lemonade: aplikacja śledzi identyfikator zadania i wysyła żądanie anulowania do backendu.
+- Anulowanie przerywa oczekiwanie na odpowiedź HTTP, wysyła żądanie cancel i czeka na potwierdzenie backendu. Brak potwierdzenia jest zgłaszany jako błąd, a nie przedstawiany jako udane anulowanie.
+- Modele pozostają załadowane po anulowaniu; aplikacja nie próbuje ich automatycznie wyładowywać.
+- Przycisk Anuluj znajduje się obok Generuj obraz. Testy repozytorium kierują domyślne pliki wynikowe do katalogów tymczasowych, aby nie zaśmiecać katalogu użytkownika.
+- Plugin delegujący zachowuje niezależną wersję 1.0.2.
+
+Instalacja GUI z lokalnie zbudowanego wheel:
+
+    pipx install './dist/local_image_agent-0.3.7-py3-none-any.whl[gui]'
+
+Szczegóły zmian: [CHANGELOG.md](CHANGELOG.md).
+
 ## Wydanie 0.3.6 — poprawki przepływu pracy i anulowanie generowania
 
 Wersja `0.3.6` porządkuje pliki pośrednie w zadaniach delegowanych i rozszerza obsługę generowania w GUI.
@@ -44,7 +60,7 @@ Operacje wykonują się poza głównym wątkiem GUI. Po wykonaniu wynik trafia d
 Wheel z GUI instaluje się z opcjonalnym extra `gui` (przykład dla lokalnie zbudowanego artefaktu):
 
 ```bash
-pipx install './dist/local_image_agent-0.3.6-py3-none-any.whl[gui]'
+pipx install './dist/local_image_agent-0.3.7-py3-none-any.whl[gui]'
 ```
 
 Po instalacji lub aktualizacji można utworzyć wpis menu, ikonę i skrót pulpitu dla bieżącego użytkownika:

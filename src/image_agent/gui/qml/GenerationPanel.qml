@@ -214,50 +214,58 @@ ScrollView {
             inputMethodHints: Qt.ImhFormattedNumbersOnly
         }
 
-        Button {
-            objectName: "generateButton"
+        RowLayout {
+            objectName: "generationActionRow"
             Layout.fillWidth: true
-            text: root.english ? "Generate image" : "Generuj obraz"
-            enabled: root.backend && !root.backend.busy
-                && imageModel.currentIndex >= 0
-                && interpreterModel.currentIndex >= 0
-            onClicked: {
-                var width = ""
-                var height = ""
-                if (sizeSelector.currentIndex === 1) { width = "512"; height = "512" }
-                else if (sizeSelector.currentIndex === 2) { width = "768"; height = "512" }
-                else if (sizeSelector.currentIndex === 3) { width = "512"; height = "768" }
-                else if (sizeSelector.currentIndex === 4) { width = "480"; height = "300" }
-                else if (sizeSelector.currentIndex === 5) { width = "960"; height = "600" }
-                else if (sizeSelector.currentIndex === 6) {
-                    width = widthField.text
-                    height = heightField.text
+            spacing: 8
+
+            Button {
+                objectName: "generateButton"
+                Layout.fillWidth: true
+                text: root.english ? "Generate image" : "Generuj obraz"
+                enabled: root.backend && !root.backend.busy
+                    && imageModel.currentIndex >= 0
+                    && interpreterModel.currentIndex >= 0
+                onClicked: {
+                    var width = ""
+                    var height = ""
+                    if (sizeSelector.currentIndex === 1) { width = "512"; height = "512" }
+                    else if (sizeSelector.currentIndex === 2) { width = "768"; height = "512" }
+                    else if (sizeSelector.currentIndex === 3) { width = "512"; height = "768" }
+                    else if (sizeSelector.currentIndex === 4) { width = "480"; height = "300" }
+                    else if (sizeSelector.currentIndex === 5) { width = "960"; height = "600" }
+                    else if (sizeSelector.currentIndex === 6) {
+                        width = widthField.text
+                        height = heightField.text
+                    }
+                    root.backend.startGeneration(
+                        promptField.text,
+                        imageModel.currentText,
+                        interpreterModel.currentText,
+                        width,
+                        height,
+                        stepsField.text,
+                        cfgField.text,
+                        formatSelector.currentText,
+                        upscaleModel.currentText,
+                        scaleSelector.currentText === "0×"
+                            ? "0"
+                            : (customScaleField.visible
+                                ? customScaleField.text
+                                : scaleSelector.currentText)
+                    )
                 }
-                root.backend.startGeneration(
-                    promptField.text,
-                    imageModel.currentText,
-                    interpreterModel.currentText,
-                    width,
-                    height,
-                    stepsField.text,
-                    cfgField.text,
-                    formatSelector.currentText,
-                    upscaleModel.currentText,
-                    scaleSelector.currentText === "0×"
-                        ? "0"
-                        : (customScaleField.visible
-                            ? customScaleField.text
-                            : scaleSelector.currentText)
-                )
             }
-        }
-        Button {
-            objectName: "cancelGenerationButton"
-            Layout.fillWidth: true
-            visible: root.backend && root.backend.generationActive && root.backend.busy
-            enabled: visible && !root.backend.cancelRequested
-            text: root.english ? "Cancel generation" : "Anuluj generowanie"
-            onClicked: root.backend.cancelGeneration()
+
+            Button {
+                objectName: "cancelGenerationButton"
+                visible: root.backend
+                    && root.backend.generationActive
+                    && root.backend.busy
+                enabled: visible && !root.backend.cancelRequested
+                text: root.english ? "Cancel" : "Anuluj"
+                onClicked: root.backend.cancelGeneration()
+            }
         }
     }
 }

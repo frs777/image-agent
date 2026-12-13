@@ -6,6 +6,7 @@ from PIL import Image
 
 from image_agent.adapters.generation import GenerationAdapter
 from image_agent.intent import ImageIntent
+from image_agent.lemonade import RequestCancellation
 from image_agent.models import ModelInfo
 
 
@@ -19,9 +20,14 @@ class FakeClient:
     def __init__(self, response):
         self.response = response
         self.calls = []
+        self.async_calls = []
 
     def generate_image(self, model, prompt, options):
         self.calls.append((model, prompt, options))
+        return self.response
+
+    def generate_image_async(self, model, prompt, options, *, cancellation):
+        self.async_calls.append((model, prompt, options, cancellation))
         return self.response
 
 
@@ -46,6 +52,23 @@ def test_generation_adapter_decodes_png_saves_and_inspects_actual_output(tmp_pat
     assert client.calls == [("SD-Turbo", "niebieski ptak", {
         "size": "5x4", "steps": 3, "cfg_scale": 2.5, "seed": 9,
     })]
+
+
+def test_sd_cpp_generation_uses_cancellable_native_job_api(tmp_path):
+    encoded = base64.b64encode(png_bytes()).decode()
+    client = FakeClient({"data": [{"b64_json": encoded}]})
+    output = tmp_path / "generated.png"
+    intent = ImageIntent.from_mapping({
+        "operation": "generate", "prompt": "niebieski ptak", "output_path": str(output),
+    })
+    model = ModelInfo("SD-Turbo", labels=("image",), recipe="sd-cpp", downloaded=True)
+    cancellation = RequestCancellation()
+
+    GenerationAdapter(client).execute(intent, model, cancellation=cancellation)
+
+    assert client.calls == []
+    assert client.async_calls == [("SD-Turbo", "niebieski ptak", {}, cancellation)]
+    assert output.read_bytes() == png_bytes()
 
 
 def test_generation_rejects_model_without_downloaded_image_capability(tmp_path):

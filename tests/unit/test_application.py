@@ -46,6 +46,12 @@ def payload(*models):
     return {"data": list(models)}
 
 
+def test_pytest_uses_isolated_default_output_directory(tmp_path):
+    from image_agent.config import AppConfig
+
+    assert AppConfig.from_env().output_dir == str(tmp_path / "image-agent-test-output")
+
+
 def model(model_id, labels):
     return {"id": model_id, "labels": labels, "downloaded": True}
 

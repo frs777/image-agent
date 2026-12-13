@@ -24,7 +24,12 @@ from PySide6.QtCore import (
 from ..application import ImageApplication, ImageTaskResult
 from ..image_ops import available_image_output_formats, preferred_output_extension
 from ..intent import ImageIntent
-from ..lemonade import LemonadeAPIError, LemonadeConnectionError
+from ..lemonade import (
+    LemonadeAPIError,
+    LemonadeConnectionError,
+    LemonadeRequestCancelled,
+    RequestCancellation,
+)
 from ..models import ModelInfo, native_upscale_factor
 from ..storage import OutputWriter
 
@@ -144,12 +149,10 @@ class ImageAgentController(QObject):
         self._generation_active = False
         self._cancel_requested = False
         self._generation_cancel_event: Event | None = None
+        self._generation_cancellation: RequestCancellation | None = None
         self._generation_model_ids: tuple[str, ...] = ()
-        self._cancel_worker: _Worker | None = None
         self._cancel_operation_finished = False
-        self._cancel_unload_finished = False
-        self._cancel_unload_error = ""
-        self._cancel_followup_unload_started = False
+        self._cancel_error = ""
 
     @Property(bool, notify=busyChanged)
     def generationActive(self) -> bool:
@@ -400,19 +403,20 @@ class ImageAgentController(QObject):
                and upscale_model_id != self.LOCAL_UPSCALE_MODEL else [])
         ))
         cancel_event = Event()
+        cancellation = RequestCancellation()
         self._generation_cancel_event = cancel_event
+        self._generation_cancellation = cancellation
         self._generation_model_ids = model_ids
         self._generation_active = True
         self._cancel_requested = False
         self._cancel_operation_finished = False
-        self._cancel_unload_finished = False
-        self._cancel_unload_error = ""
+        self._cancel_error = ""
         self.busyChanged.emit()
 
         def generate() -> ImageTaskResult:
             try:
                 if cancel_event.is_set():
-                    raise RuntimeError("Generation cancelled")
+                    raise LemonadeRequestCancelled("Generation cancelled")
                 result = self._application.generate_from_prompt(
                     prompt.strip(),
                     model_id=model_id,
@@ -423,10 +427,11 @@ class ImageAgentController(QObject):
                     cfg_scale=cfg_scale,
                     output_path=str(generated_path),
                     copy_explicit_output=False,
+                    cancellation=cancellation,
                 )
                 self._require_completed_result(result)
                 if cancel_event.is_set():
-                    raise RuntimeError("Generation cancelled")
+                    raise LemonadeRequestCancelled("Generation cancelled")
                 if upscale_factor > 0:
                     upscaled_path = staging / "generated-upscaled.png"
                     if upscale_model_id == self.LOCAL_UPSCALE_MODEL:
@@ -450,7 +455,7 @@ class ImageAgentController(QObject):
                         )
                     self._require_completed_result(result)
                     if cancel_event.is_set():
-                        raise RuntimeError("Generation cancelled")
+                        raise LemonadeRequestCancelled("Generation cancelled")
                 if output_format != "PNG":
                     result = self._application.process_file(
                         result.output_path,
@@ -459,7 +464,7 @@ class ImageAgentController(QObject):
                     )
                     self._require_completed_result(result)
                     if cancel_event.is_set():
-                        raise RuntimeError("Generation cancelled")
+                        raise LemonadeRequestCancelled("Generation cancelled")
                 return result
             finally:
                 if not cancel_event.is_set():
@@ -472,62 +477,24 @@ class ImageAgentController(QObject):
         if not self._busy or not self._generation_active or self._cancel_requested:
             return
         if not self._generation_model_ids:
-            self._set_error("Brak listy modeli do wyładowania")
+            self._set_error("Brak aktywnego żądania generowania do anulowania")
             return
         self._cancel_requested = True
         if self._generation_cancel_event is not None:
             self._generation_cancel_event.set()
+        if self._generation_cancellation is not None:
+            self._generation_cancellation.cancel()
         self._cancel_operation_finished = False
-        self._cancel_unload_finished = False
-        self._cancel_unload_error = ""
-        self._cancel_followup_unload_started = False
+        self._cancel_error = ""
         self.busyChanged.emit()
         self._set_error("")
-        self._set_status("Wyładowywanie modeli — bieżący krok może się dokończyć")
-
-        worker = _Worker(
-            lambda: self._application.unload_models(self._generation_model_ids)
-        )
-        worker.signals.succeeded.connect(self._handle_cancel_unload_success)
-        worker.signals.failed.connect(self._handle_cancel_unload_failure)
-        self._cancel_worker = worker
-        self._pool.start(worker)
-
-    @Slot(object, float, object)
-    def _handle_cancel_unload_success(
-        self, _result: Any, _elapsed: float, _warnings: list[str]
-    ) -> None:
-        self._cancel_unload_finished = True
-        self._cancel_worker = None
-        if self._cancel_followup_unload_started:
-            self._cancel_unload_error = ""
-        self._finish_cancel_if_ready()
-
-    @Slot(str)
-    def _handle_cancel_unload_failure(self, details: str) -> None:
-        self._cancel_unload_finished = True
-        self._cancel_unload_error = details
-        self._cancel_worker = None
-        self._finish_cancel_if_ready()
+        self._set_status("Przerywanie generowania")
 
     def _finish_cancel_if_ready(self) -> None:
-        if not self._cancel_operation_finished or not self._cancel_unload_finished:
-            return
-        if not self._cancel_followup_unload_started:
-            self._cancel_followup_unload_started = True
-            self._cancel_unload_finished = False
-            self._set_status("Końcowe wyładowywanie modeli")
-            worker = _Worker(
-                lambda: self._application.unload_models(self._generation_model_ids)
-            )
-            worker.signals.succeeded.connect(self._handle_cancel_unload_success)
-            worker.signals.failed.connect(self._handle_cancel_unload_failure)
-            self._cancel_worker = worker
-            self._pool.start(worker)
+        if not self._cancel_operation_finished:
             return
         self._success_handler = None
         self._worker = None
-        self._cancel_worker = None
         self._cleanup_staging()
         self._preview_path = ""
         self._preview_url = ""
@@ -536,19 +503,18 @@ class ImageAgentController(QObject):
         self._generation_active = False
         self._cancel_requested = False
         self._generation_cancel_event = None
+        self._generation_cancellation = None
         self._generation_model_ids = ()
         self._cancel_operation_finished = False
-        self._cancel_unload_finished = False
-        self._cancel_followup_unload_started = False
         self.previewChanged.emit()
         self.savedPathChanged.emit()
-        if self._cancel_unload_error:
-            self._set_error(self._cancel_unload_error)
-            self._set_status("Nie udało się wyładować modeli")
+        if self._cancel_error:
+            self._set_error(self._cancel_error)
+            self._set_status("Anulowanie nie zostało potwierdzone")
             self.operationFailed.emit()
         else:
             self._set_error("")
-            self._set_status("Generowanie anulowane")
+            self._set_status("Generowanie anulowane — modele pozostają załadowane")
         self._set_busy(False)
 
     @Slot(str, str, float)
@@ -759,12 +725,15 @@ class ImageAgentController(QObject):
         if self._generation_active:
             self._generation_active = False
             self._generation_cancel_event = None
+            self._generation_cancellation = None
             self._generation_model_ids = ()
         self._set_busy(False)
 
     @Slot(str)
     def _handle_failure(self, details: str) -> None:
         if self._cancel_requested:
+            if not details.startswith(f"{LemonadeRequestCancelled.__name__}:"):
+                self._cancel_error = details
             self._success_handler = None
             self._worker = None
             self._cancel_operation_finished = True
@@ -778,6 +747,7 @@ class ImageAgentController(QObject):
         if self._generation_active:
             self._generation_active = False
             self._generation_cancel_event = None
+            self._generation_cancellation = None
             self._generation_model_ids = ()
         self._set_error(details)
         self._set_status("Błąd operacji")

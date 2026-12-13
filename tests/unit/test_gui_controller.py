@@ -10,6 +10,7 @@ from PySide6.QtTest import QSignalSpy
 
 from image_agent.application import ImageTaskResult
 from image_agent.gui.controller import ImageAgentController
+from image_agent.lemonade import LemonadeRequestCancelled
 from image_agent.models import ModelInfo
 
 
@@ -154,22 +155,23 @@ def test_generation_runs_in_controller_and_stays_in_preview_until_saved(tmp_path
     assert controller.resultFormat == "PNG"
 
 
-def test_cancel_generation_unloads_active_models_and_discards_partial_output(tmp_path, qt_app):
+def test_cancel_generation_keeps_models_loaded_and_discards_partial_output(tmp_path, qt_app):
     class BlockingApplication(FakeApplication):
         def __init__(self):
             super().__init__()
             self.started = Event()
-            self.unloaded = Event()
+            self.finish_generation = Event()
 
         def generate_from_prompt(self, prompt, **kwargs):
             self.started.set()
-            if not self.unloaded.wait(5):
-                raise TimeoutError("unload was not requested")
-            raise RuntimeError("generation stopped after model unload")
+            if not kwargs["cancellation"].wait(5):
+                raise TimeoutError("generation cancellation was not requested")
+            if not self.finish_generation.wait(5):
+                raise TimeoutError("generation worker was not released")
+            raise LemonadeRequestCancelled("generation request was interrupted")
 
         def unload_models(self, model_ids):
             self.unload_calls.append(tuple(model_ids))
-            self.unloaded.set()
             return {"status": "success"}
 
     app = BlockingApplication()
@@ -180,6 +182,8 @@ def test_cancel_generation_unloads_active_models_and_discards_partial_output(tmp
     assert app.started.wait(2)
 
     controller.cancelGeneration()
+    assert app.unload_calls == []
+    app.finish_generation.set()
 
     deadline = time.monotonic() + 5
     while controller.busy and time.monotonic() < deadline:
@@ -187,15 +191,12 @@ def test_cancel_generation_unloads_active_models_and_discards_partial_output(tmp
         time.sleep(0.01)
 
     assert controller.busy is False
-    assert controller.status == "Generowanie anulowane"
+    assert controller.status == "Generowanie anulowane — modele pozostają załadowane"
     assert controller.previewPath == ""
-    assert app.unload_calls == [
-        ("Qwen3-4B", "SD-Turbo"),
-        ("Qwen3-4B", "SD-Turbo"),
-    ]
+    assert app.unload_calls == []
 
 
-def test_cancel_rechecks_unload_after_generation_finishes_to_cover_load_race(tmp_path, qt_app):
+def test_cancel_keeps_models_loaded_after_generation_worker_finishes(tmp_path, qt_app):
     class LoadRaceApplication(FakeApplication):
         def __init__(self):
             super().__init__()
@@ -205,8 +206,8 @@ def test_cancel_rechecks_unload_after_generation_finishes_to_cover_load_race(tmp
 
         def generate_from_prompt(self, prompt, **kwargs):
             self.started.set()
-            if not self.continue_generation.wait(5):
-                raise TimeoutError("generation was not released")
+            if not kwargs["cancellation"].wait(5):
+                raise TimeoutError("generation was not cancelled")
             self.model_loaded = True
             output = Path(kwargs["output_path"])
             Image.new("RGB", (16, 12), (1, 2, 3)).save(output)
@@ -226,7 +227,6 @@ def test_cancel_rechecks_unload_after_generation_finishes_to_cover_load_race(tmp
 
         def unload_models(self, model_ids):
             self.unload_calls.append(tuple(model_ids))
-            self.continue_generation.set()
             if self.model_loaded:
                 self.model_loaded = False
             return {"status": "success"}
@@ -246,9 +246,10 @@ def test_cancel_rechecks_unload_after_generation_finishes_to_cover_load_race(tmp
         time.sleep(0.01)
 
     assert controller.busy is False
+    assert controller.status == "Generowanie anulowane — modele pozostają załadowane"
     assert controller.previewPath == ""
-    assert app.model_loaded is False
-    assert len(app.unload_calls) == 2
+    assert app.model_loaded is True
+    assert app.unload_calls == []
 
 
 def test_suggested_save_file_defaults_to_pictures_folder(qt_app):
@@ -752,3 +753,33 @@ def test_generation_upscale_scale_options_expose_local_choices(tmp_path):
     assert controller.generationUpscaleScaleOptions(
         ImageAgentController.LOCAL_UPSCALE_MODEL
     ) == ["2", "3", "4", "8", "16", "Własny mnożnik…"]
+
+
+def test_cancel_reports_failure_when_backend_does_not_confirm_cancellation(tmp_path, qt_app):
+    class RefusingApplication(FakeApplication):
+        def __init__(self):
+            super().__init__()
+            self.started = Event()
+
+        def generate_from_prompt(self, prompt, **kwargs):
+            self.started.set()
+            kwargs["cancellation"].wait(5)
+            raise RuntimeError("backend refused cancellation")
+
+    app = RefusingApplication()
+    controller = ImageAgentController(app, staging_root=tmp_path)
+    controller.startGeneration(
+        "A lighthouse", "SD-Turbo", "Qwen3-4B", "", "", "", "", "PNG"
+    )
+    assert app.started.wait(2)
+
+    controller.cancelGeneration()
+    deadline = time.monotonic() + 5
+    while controller.busy and time.monotonic() < deadline:
+        QGuiApplication.processEvents()
+        time.sleep(0.01)
+
+    assert controller.busy is False
+    assert controller.status == "Anulowanie nie zostało potwierdzone"
+    assert "backend refused cancellation" in controller._error
+    assert app.unload_calls == []

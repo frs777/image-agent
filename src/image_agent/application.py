@@ -12,7 +12,7 @@ from .config import AppConfig
 from .image_ops import ImageInspector, ImageProcessor
 from .intent import ImageIntent, ImageOperation
 from .interpreter import IntentInterpreter
-from .lemonade import LemonadeClient
+from .lemonade import LemonadeClient, RequestCancellation
 from .router import CapabilityRouter, ModelSelectionRequired, Route
 from .storage import OutputWriter
 
@@ -296,11 +296,17 @@ class ImageApplication:
         output_path: str,
         dry_run: bool = False,
         copy_explicit_output: bool = False,
+        cancellation: RequestCancellation | None = None,
     ) -> ImageTaskResult:
         """Translate and execute a GUI generation request without the full CLI intent prompt."""
         if not isinstance(user_text, str) or not user_text.strip():
             raise ValueError("user_text must be a non-empty string")
-        catalog = ModelCatalog.from_api_payload(self._client.get_models())
+        model_payload = (
+            self._client.get_models()
+            if cancellation is None
+            else self._client.get_models(cancellation=cancellation)
+        )
+        catalog = ModelCatalog.from_api_payload(model_payload)
         image_model = catalog.by_id(model_id)
         if (
             image_model is None
@@ -325,9 +331,15 @@ class ImageApplication:
         previous_model_id = getattr(self._interpreter, "model_id", None)
         self._interpreter.model_id = selected_interpreter.id
         try:
-            translated_prompt = self._interpreter.translate_generation_prompt(
-                user_text, image_model_id=image_model.id
-            )
+            if cancellation is None:
+                translated_prompt = self._interpreter.translate_generation_prompt(
+                    user_text, image_model_id=image_model.id
+                )
+            else:
+                translated_prompt = self._interpreter.translate_generation_prompt(
+                    user_text, image_model_id=image_model.id,
+                    cancellation=cancellation,
+                )
         finally:
             if had_model_id:
                 self._interpreter.model_id = previous_model_id
@@ -349,6 +361,7 @@ class ImageApplication:
             dry_run=dry_run,
             copy_explicit_output=copy_explicit_output,
             catalog=catalog,
+            cancellation=cancellation,
         )
 
     def execute_intent(
@@ -359,6 +372,7 @@ class ImageApplication:
         copy_explicit_output: bool = True,
         catalog: ModelCatalog | None = None,
         temporary_output_dir: str | None = None,
+        cancellation: RequestCancellation | None = None,
     ) -> ImageTaskResult:
         """Execute a validated structured intent without invoking the language interpreter."""
         if not isinstance(intent, ImageIntent):
@@ -410,7 +424,12 @@ class ImageApplication:
                 "Missing required parameter(s): " + ", ".join(missing)
             )
         if intent.operation is ImageOperation.GENERATE:
-            result = self._generation.execute(intent, _require_model(route))
+            if cancellation is None:
+                result = self._generation.execute(intent, _require_model(route))
+            else:
+                result = self._generation.execute(
+                    intent, _require_model(route), cancellation=cancellation
+                )
             task_result = _result_from_image(intent, route, result)
         elif intent.operation is ImageOperation.UPSCALE:
             result = self._upscale.execute(intent, _require_model(route))

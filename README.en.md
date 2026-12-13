@@ -4,6 +4,22 @@
 
 A local, model-agnostic image agent with a basic CLI. The interpreter uses a local LLM configured in Lemonade; execution models are discovered dynamically through `GET /v1/models`. Runtime models are not included in this repository.
 
+## Version 0.3.7 — native generation cancellation
+
+Version 0.3.7 fixes cancellation of active image generation and refines GUI behavior.
+
+- For the sd-cpp backend, generation uses Lemonade's native job API: the application tracks the job ID and sends a cancellation request to the backend.
+- Cancellation interrupts the pending HTTP response read, requests job cancellation, and waits for backend confirmation. A missing confirmation is reported as an error rather than a successful cancellation.
+- Models remain loaded after cancellation; the application does not automatically unload them.
+- The Cancel button sits beside Generate image. Repository tests route default output into temporary directories instead of writing test artifacts into the user's output directory.
+- The delegator plugin retains its independent version 1.0.2.
+
+Install the GUI from a locally built wheel:
+
+    pipx install './dist/local_image_agent-0.3.7-py3-none-any.whl[gui]'
+
+See [CHANGELOG.md](CHANGELOG.md) for the release details.
+
 ## Version 0.3.6 — workflow fixes and generation cancellation
 
 Version `0.3.6` improves temporary-file handling in delegated tasks and adds a cancellation control to the desktop generation workflow.
@@ -46,7 +62,7 @@ Operations run outside the GUI's main thread. When an operation completes, its r
 Install the wheel with the optional `gui` extra (example for a locally built artifact):
 
 ```bash
-pipx install './dist/local_image_agent-0.3.6-py3-none-any.whl[gui]'
+pipx install './dist/local_image_agent-0.3.7-py3-none-any.whl[gui]'
 ```
 
 After installation or upgrade, create a desktop menu entry, icon, and desktop shortcut for the current user with:

@@ -1,3 +1,4 @@
+import threading
 import time
 from pathlib import Path
 
@@ -348,11 +349,107 @@ class QmlFakeApplication:
         )
 
 
-def test_generation_panel_exposes_cancel_button_and_allows_regeneration_with_preview():
+def test_generation_cancel_button_is_always_visible_in_window_header_while_busy():
+    backend = ImageAgentController(QmlFakeApplication())
+    app, _engine, window = _load_main_window(backend)
+    panel = window.findChild(QObject, "generationPanel")
+    assert panel is not None
+    cancel_button = panel.findChild(QObject, "cancelGenerationButton")
+    generate_button = panel.findChild(QObject, "generateButton")
+    assert cancel_button is not None
+    assert generate_button is not None
+
+    main_qml = (QML_DIR / "Main.qml").read_text(encoding="utf-8")
+    header_qml = main_qml.split("header:", 1)[1].split("\n    ColumnLayout", 1)[0]
     panel_qml = (QML_DIR / "GenerationPanel.qml").read_text(encoding="utf-8")
-    assert 'objectName: "cancelGenerationButton"' in panel_qml
-    assert "root.backend.cancelGeneration()" in panel_qml
-    assert "&& !root.backend.previewPath" not in panel_qml
+    action_row = panel_qml.split('objectName: "generationActionRow"', 1)[1]
+    assert 'objectName: "cancelGenerationButton"' not in header_qml
+    assert 'objectName: "cancelGenerationButton"' in action_row
+    assert 'objectName: "generateButton"' in action_row
+    assert '"Anuluj"' in action_row and '"Cancel"' in action_row
+
+    backend._generation_active = True
+    backend._generation_model_ids = ("SD-Turbo",)
+    backend._set_busy(True)
+    app.processEvents()
+
+    assert cancel_button.parent().objectName() == "generationActionRow"
+    assert generate_button.parent().objectName() == "generationActionRow"
+    assert cancel_button.property("visible") is True
+    assert cancel_button.property("enabled") is True
+
+    cancel_button.click()
+    app.processEvents()
+    assert backend.cancelRequested is True
+    assert cancel_button.property("enabled") is False
+
+
+def test_generation_cancel_button_has_visible_geometry_during_real_generation(tmp_path):
+    class BlockingGenerationApplication(QmlFakeApplication):
+        def __init__(self):
+            self.generation_started = threading.Event()
+            self.release_generation = threading.Event()
+
+        def generate_from_prompt(self, prompt, **kwargs):
+            self.generation_started.set()
+            if not self.release_generation.wait(timeout=5):
+                raise TimeoutError("Test did not release generation worker")
+            return super().generate_from_prompt(prompt, **kwargs)
+
+    application = BlockingGenerationApplication()
+    backend = ImageAgentController(application, staging_root=tmp_path)
+    app = QGuiApplication.instance() or QGuiApplication([])
+    models_loaded = QSignalSpy(backend.modelsChanged)
+    backend.refreshModels()
+    deadline = time.monotonic() + 5
+    while models_loaded.count() == 0 and time.monotonic() < deadline:
+        app.processEvents()
+        time.sleep(0.01)
+    assert models_loaded.count() == 1
+
+    _app, engine, window = _load_main_window(backend)
+    window.setProperty("width", 1120)
+    app.processEvents()
+    panel = window.findChild(QObject, "generationPanel")
+    assert panel is not None
+    cancel_button = panel.findChild(QObject, "cancelGenerationButton")
+    generate_button = panel.findChild(QObject, "generateButton")
+    assert cancel_button is not None
+    assert generate_button is not None
+    assert cancel_button.parent().objectName() == "generationActionRow"
+    assert generate_button.parent().objectName() == "generationActionRow"
+    completed = QSignalSpy(backend.previewReady)
+
+    try:
+        backend.startGeneration(
+            "A red tram in the rain", "SD-Turbo", "Qwen3-4B",
+            "", "", "", "", "PNG", "", "0",
+        )
+        assert application.generation_started.wait(timeout=5)
+        app.processEvents()
+
+        assert backend.generationActive is True
+        assert backend.busy is True
+        assert cancel_button.property("visible") is True
+        assert cancel_button.property("width") > 0
+        assert cancel_button.property("height") > 0
+        for _ in range(5):
+            app.processEvents()
+            time.sleep(0.01)
+        assert cancel_button.property("y") == generate_button.property("y")
+        assert cancel_button.property("x") >= (
+            generate_button.property("x") + generate_button.property("width")
+        )
+        assert cancel_button.property("enabled") is True
+    finally:
+        application.release_generation.set()
+        deadline = time.monotonic() + 5
+        while completed.count() == 0 and time.monotonic() < deadline:
+            app.processEvents()
+            time.sleep(0.01)
+
+    assert completed.count() == 1
+    assert engine.rootObjects()
 
 
 def test_preview_save_dialog_defaults_to_pictures_folder(tmp_path):

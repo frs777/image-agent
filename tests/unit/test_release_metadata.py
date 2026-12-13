@@ -4,7 +4,7 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-APP_VERSION = "0.3.6"
+APP_VERSION = "0.3.7"
 PLUGIN_VERSION = "1.0.2"
 
 
@@ -43,7 +43,7 @@ def test_release_versions_are_consistent_across_installable_surfaces():
 
 def test_changelog_starts_with_the_prepared_release():
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    assert changelog.startswith("# Changelog\n\n## [0.3.6]")
+    assert changelog.startswith("# Changelog\n\n## [0.3.7]")
 
 
 def test_source_manifest_excludes_private_project_state_and_includes_release_notes():

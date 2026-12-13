@@ -9,7 +9,7 @@ from typing import Any
 from .catalog import ModelCatalog
 from .config import AppConfig
 from .intent import ImageIntent, ImageOperation
-from .lemonade import LemonadeClient
+from .lemonade import LemonadeClient, RequestCancellation
 from .normalization import normalize_intent
 
 
@@ -44,7 +44,8 @@ class IntentInterpreter:
         )
 
     def translate_generation_prompt(
-        self, user_text: str, *, image_model_id: str | None = None
+        self, user_text: str, *, image_model_id: str | None = None,
+        cancellation: RequestCancellation | None = None,
     ) -> str:
         """Translate a GUI description into a prompt tuned to the selected image model."""
         if not isinstance(user_text, str) or not user_text.strip():
@@ -54,13 +55,16 @@ class IntentInterpreter:
             if not isinstance(image_model_id, str) or not image_model_id.strip():
                 raise ValueError("image_model_id must be a non-empty string")
             system_prompt += "\n\n" + _generation_model_guidance(image_model_id)
+        completion_options = {"temperature": 0.0}
+        if cancellation is not None:
+            completion_options["cancellation"] = cancellation
         response = self._client.chat_completion(
             self.model_id,
             [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_text.strip()},
             ],
-            temperature=0.0,
+            **completion_options,
         )
         translated = _extract_generation_prompt(_assistant_content(response))
         if not translated:

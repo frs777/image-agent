@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.3.7] - 2026-12-13
+
+### Added
+- Native sd-cpp job cancellation through Lemonade's generation, job-status, and job-cancel endpoints.
+- Interruptible HTTP response reads so cancellation can close the active generation connection.
+
+### Changed
+- Generation reuses an already loaded model and waits for backend cancellation confirmation instead of treating a cancellation event as proof that inference stopped.
+- Models remain loaded after cancellation; automatic unload is no longer attempted.
+- The GUI cancellation button is placed beside the generation button and uses the concise Cancel / Anuluj label.
+- Pytest defaults to isolated temporary output directories, preventing test artifacts from being written to the user's configured image-output directory.
+
+### Fixed
+- Cancellation now interrupts active sd-cpp generation jobs; unsupported cancellation capability and unconfirmed cancellation are reported explicitly.
+
 ## [0.3.6] - 2026-12-13
 
 ### Fixed

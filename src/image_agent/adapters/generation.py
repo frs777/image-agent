@@ -6,7 +6,7 @@ from typing import Any
 
 from ..image_ops import ImageInspector
 from ..intent import ImageIntent, ImageOperation
-from ..lemonade import LemonadeClient
+from ..lemonade import LemonadeClient, RequestCancellation
 from ..models import ModelInfo
 from ..results import ImageResult
 from ..storage import OutputWriter
@@ -29,7 +29,10 @@ class GenerationAdapter:
         self._writer = writer or OutputWriter()
         self._inspector = inspector or ImageInspector()
 
-    def execute(self, intent: ImageIntent, model: ModelInfo) -> ImageResult:
+    def execute(
+        self, intent: ImageIntent, model: ModelInfo,
+        *, cancellation: RequestCancellation | None = None,
+    ) -> ImageResult:
         if intent.operation is not ImageOperation.GENERATE:
             raise ValueError("GenerationAdapter requires a generate intent")
         if not model.downloaded or "image" not in model.labels or "upscaling" in model.labels:
@@ -41,7 +44,16 @@ class GenerationAdapter:
         options = build_generation_options(intent, model)
         for message in generation_advisories(intent, model):
             warnings.warn(message, UserWarning, stacklevel=2)
-        response = self._client.generate_image(model.id, intent.prompt or "", options)
+        if cancellation is not None and model.recipe == "sd-cpp":
+            response = self._client.generate_image_async(
+                model.id, intent.prompt or "", options, cancellation=cancellation
+            )
+        elif cancellation is None:
+            response = self._client.generate_image(model.id, intent.prompt or "", options)
+        else:
+            response = self._client.generate_image(
+                model.id, intent.prompt or "", options, cancellation=cancellation
+            )
         image_bytes = decode_png_response(response)
         if intent.width is not None and intent.height is not None:
             image_bytes = normalize_png_dimensions(image_bytes, intent.width, intent.height)
